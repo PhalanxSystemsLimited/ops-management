@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api, errorMessage } from '../../lib/client/api';
+import { confirmDialog } from '../../lib/client/confirm';
 import { useRealtime } from '../../lib/client/realtime';
 import { toast } from '../../lib/client/toast';
 import { fmtDateTime, pct, ROLE_LABEL, STATUS_META } from '../../lib/format';
@@ -84,11 +85,42 @@ export default function SuperDashboard(props: Props) {
     .filter((p) => roleFilter === 'all' || p.role === roleFilter)
     .sort((a, b) => ROLE_RANK[a.role] - ROLE_RANK[b.role] || a.full_name.localeCompare(b.full_name));
 
-  const changeRole = (user: Profile, role: UserRole) => {
+  const changeRole = async (user: Profile, role: UserRole) => {
     if (role === user.role) return;
-    if (role === 'super_admin' && !window.confirm(`Make ${user.full_name} a Super Admin? They will get full control, including over other super admins.`)) return;
-    if (user.role === 'super_admin' && !window.confirm(`Demote ${user.full_name} from Super Admin to ${ROLE_LABEL[role]}?`)) return;
+    if (
+      role === 'super_admin' &&
+      !(await confirmDialog({
+        title: `Make ${user.full_name} a Super Admin?`,
+        message: 'They will get full control of the workspace, including over other super admins.',
+        confirmLabel: 'Make Super Admin',
+        tone: 'warning',
+        icon: 'admin_panel_settings',
+      }))
+    )
+      return;
+    if (
+      user.role === 'super_admin' &&
+      !(await confirmDialog({
+        title: `Demote ${user.full_name}?`,
+        message: `They will change from Super Admin to ${ROLE_LABEL[role]} and lose super admin controls.`,
+        confirmLabel: `Demote to ${ROLE_LABEL[role]}`,
+        tone: 'warning',
+        icon: 'admin_panel_settings',
+      }))
+    )
+      return;
     void patchUser(user, { role }, `${user.full_name} is now ${ROLE_LABEL[role]}`);
+  };
+
+  const deactivateUser = async (user: Profile) => {
+    const ok = await confirmDialog({
+      title: `Deactivate ${user.full_name}?`,
+      points: ['They are signed out everywhere straight away.', 'They cannot sign in until a super admin reactivates them.'],
+      confirmLabel: 'Deactivate',
+      tone: 'danger',
+      icon: 'person_off',
+    });
+    if (ok) void patchUser(user, { status: 'deactivated' }, `${user.full_name} deactivated`);
   };
 
   const patchUser = async (user: Profile, body: Record<string, unknown>, message: string) => {
@@ -106,17 +138,20 @@ export default function SuperDashboard(props: Props) {
 
   const deleteUser = async (user: Profile) => {
     const openTasks = tasks.filter((t) => t.assigned_to === user.id && t.status !== 'approved').length;
-    const lines = [
-      `Permanently delete ${user.full_name} (${user.email})?`,
-      '',
-      '• They are signed out and can no longer sign in or reset their password.',
-      '• They are removed from every list. Their past comments stay, without a name.',
-      openTasks ? `• Their ${openTasks} open task(s) will become unassigned.` : null,
-      '• You can invite the same email again later as a fresh account.',
-      '',
-      'This cannot be undone.',
-    ].filter((l) => l !== null);
-    if (!window.confirm(lines.join('\n'))) return;
+    const ok = await confirmDialog({
+      title: `Delete ${user.full_name}?`,
+      message: `${user.email} will be permanently removed. This cannot be undone.`,
+      points: [
+        'They are signed out and can no longer sign in or reset their password.',
+        'They are removed from every list. Their past comments stay, without a name.',
+        ...(openTasks ? [`Their ${openTasks} open task${openTasks === 1 ? '' : 's'} will become unassigned.`] : []),
+        'You can invite the same email again later as a fresh account.',
+      ],
+      confirmLabel: 'Delete permanently',
+      tone: 'danger',
+      icon: 'person_remove',
+    });
+    if (!ok) return;
 
     setBusyId(user.id);
     try {
@@ -236,7 +271,7 @@ export default function SuperDashboard(props: Props) {
                           value={p.role}
                           disabled={busy}
                           aria-label={`Role for ${p.full_name}`}
-                          onChange={(e) => changeRole(p, e.target.value as UserRole)}
+                          onChange={(e) => void changeRole(p, e.target.value as UserRole)}
                         >
                           <option value="dev">Developer</option>
                           <option value="admin">Admin</option>
@@ -281,11 +316,7 @@ export default function SuperDashboard(props: Props) {
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={() => {
-                              if (window.confirm(`Deactivate ${p.full_name}? They will be signed out and blocked from signing in.`)) {
-                                void patchUser(p, { status: 'deactivated' }, `${p.full_name} deactivated`);
-                              }
-                            }}
+                            onClick={() => void deactivateUser(p)}
                             className="btn btn-danger btn-sm"
                           >
                             Deactivate

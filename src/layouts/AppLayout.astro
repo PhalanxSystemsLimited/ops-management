@@ -2,6 +2,7 @@
 import { PUBLIC_APP_NAME } from 'astro:env/client';
 import NotificationBell from '../components/islands/NotificationBell';
 import Toaster from '../components/ui/Toaster';
+import ConfirmHost from '../components/ui/ConfirmHost';
 import { initials, ROLE_LABEL } from '../lib/format';
 import { fetchNotifications } from '../lib/queries';
 import type { Profile } from '../lib/types';
@@ -186,5 +187,6 @@ const brandIcon = profile.role === 'super_admin' ? 'admin_panel_settings' : 'dep
     </nav>
 
     <Toaster client:idle transition:persist="toaster" />
+    <ConfirmHost client:idle transition:persist="confirm" />
   </body>
 </html>

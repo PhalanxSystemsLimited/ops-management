@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type SubmitEvent } from 'react';
 import { api, errorMessage } from '../../lib/client/api';
+import { confirmDialog } from '../../lib/client/confirm';
 import { useRealtime } from '../../lib/client/realtime';
 import { uploadTaskFiles } from '../../lib/client/storage';
 import { toast } from '../../lib/client/toast';
@@ -371,7 +372,15 @@ function AdminReviewPanel({
   const canReview = task.status === 'in_review' || (isSuper && task.status !== 'approved');
 
   const remove = async () => {
-    if (!window.confirm(`Delete ${task.task_key}? This removes its thread and attachments permanently.`)) return;
+    const ok = await confirmDialog({
+      title: `Delete ${task.task_key}?`,
+      message: task.title,
+      points: ['Its activity thread and all attachments are removed permanently.', 'This cannot be undone.'],
+      confirmLabel: 'Delete task',
+      tone: 'danger',
+      icon: 'delete',
+    });
+    if (!ok) return;
     setDeleting(true);
     try {
       await api(`/api/tasks/${task.id}`, { method: 'DELETE' });
