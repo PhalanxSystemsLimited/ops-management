@@ -61,3 +61,54 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
 
   return json({ profile });
 };
+
+/**
+ * Permanently remove an account (super admin only, never yourself).
+ *
+ * The auth user is deleted, so the person can no longer sign in, reset their
+ * password or use any old session (middleware signs out sessions whose profile
+ * is gone). Their email becomes free again, so an admin can invite them afresh.
+ * Their open tasks become unassigned; their past comments stay, shown without an author.
+ */
+export const DELETE: APIRoute = async ({ params, locals }) => {
+  const caller = requireRole(locals, ['super_admin']);
+  if (isResponse(caller)) return caller;
+  const id = params.id;
+  if (!id) return fail('Missing user id', 400);
+  if (id === caller.id) return fail('You cannot delete your own account. Ask another super admin.', 400);
+
+  const admin = createSupabaseAdminClient();
+  const { data: target } = await admin.from('profiles').select('*').eq('id', id).maybeSingle();
+  if (!target) return fail('User not found', 404);
+
+  // 1. Block access first, so the account is locked even if a later step fails.
+  const { error: banError } = await admin.auth.admin.updateUserById(id, { ban_duration: '876000h' });
+  if (banError) return fail(banError.message, 500);
+  if (target.status !== 'deactivated') {
+    await admin.from('profiles').update({ status: 'deactivated' }).eq('id', id);
+  }
+
+  // 2. Unassign their tasks explicitly (rather than via the FK cascade) so the
+  //    task triggers run while the profile still exists.
+  const { count: unassigned, error: taskError } = await admin
+    .from('tasks')
+    .update({ assigned_to: null }, { count: 'exact' })
+    .eq('assigned_to', id);
+  if (taskError) return fail(taskError.message, 500);
+
+  // 3. Audit before deleting; the target id is nulled by the FK, so keep identity in details.
+  await admin.from('audit_log').insert({
+    actor_id: caller.id,
+    event: 'EVENT_USER_DELETE',
+    target_user_id: id,
+    details: { email: target.email, full_name: target.full_name, role: target.role, unassigned_tasks: unassigned ?? 0 },
+  });
+
+  // 4. Delete the auth user; the profile, badges and notifications cascade.
+  const { error: deleteError } = await admin.auth.admin.deleteUser(id);
+  if (deleteError) {
+    return fail(`The account was deactivated but could not be deleted: ${deleteError.message}`, 500);
+  }
+
+  return json({ deleted: true, unassignedTasks: unassigned ?? 0 });
+};

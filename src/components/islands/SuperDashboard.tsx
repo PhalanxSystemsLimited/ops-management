@@ -35,6 +35,7 @@ const EVENT_LABEL: Record<string, { text: string; icon: string }> = {
   EVENT_USER_INVITE: { text: 'invited', icon: 'forward_to_inbox' },
   EVENT_USER_REINVITE: { text: 're-invited', icon: 'forward_to_inbox' },
   EVENT_USER_DEACTIVATE: { text: 'account deactivated', icon: 'person_off' },
+  EVENT_USER_DELETE: { text: 'deleted account', icon: 'person_remove' },
   EVENT_USER_STATUS: { text: 'account status changed', icon: 'manage_accounts' },
   EVENT_ROLE_CHANGE: { text: 'role changed', icon: 'admin_panel_settings' },
   EVENT_SUPER_USER_EDIT: { text: 'edited account', icon: 'admin_panel_settings' },
@@ -98,6 +99,33 @@ export default function SuperDashboard(props: Props) {
       await refresh();
     } catch (err) {
       toast(errorMessage(err), 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const deleteUser = async (user: Profile) => {
+    const openTasks = tasks.filter((t) => t.assigned_to === user.id && t.status !== 'approved').length;
+    const lines = [
+      `Permanently delete ${user.full_name} (${user.email})?`,
+      '',
+      '• They are signed out and can no longer sign in or reset their password.',
+      '• They are removed from every list. Their past comments stay, without a name.',
+      openTasks ? `• Their ${openTasks} open task(s) will become unassigned.` : null,
+      '• You can invite the same email again later as a fresh account.',
+      '',
+      'This cannot be undone.',
+    ].filter((l) => l !== null);
+    if (!window.confirm(lines.join('\n'))) return;
+
+    setBusyId(user.id);
+    try {
+      const res = await api<{ unassignedTasks: number }>(`/api/super/users/${user.id}`, { method: 'DELETE' });
+      toast(res.unassignedTasks ? `${user.full_name} deleted · ${res.unassignedTasks} task(s) unassigned` : `${user.full_name} deleted`);
+      await refresh();
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+      await refresh();
     } finally {
       setBusyId(null);
     }
@@ -263,6 +291,18 @@ export default function SuperDashboard(props: Props) {
                             Deactivate
                           </button>
                         )}
+                        {!isSelf && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void deleteUser(p)}
+                            className="btn btn-danger btn-sm"
+                            title={`Delete ${p.full_name}`}
+                            aria-label={`Delete ${p.full_name}`}
+                          >
+                            <Icon name="delete" size={18} />
+                          </button>
+                        )}
                       </span>
                     </td>
                   </tr>
@@ -280,6 +320,7 @@ export default function SuperDashboard(props: Props) {
           {audit.map((a) => {
             const meta = EVENT_LABEL[a.event] ?? { text: a.event.toLowerCase(), icon: 'info' };
             const details = (a.details && typeof a.details === 'object' && !Array.isArray(a.details) ? a.details : {}) as Record<string, unknown>;
+            const deletedName = a.event === 'EVENT_USER_DELETE' && typeof details.full_name === 'string' ? `${details.full_name} (${String(details.email ?? '')})` : null;
             const key = typeof details.key === 'string' ? details.key : null;
             return (
               <li key={a.id} className="flex flex-col gap-gutter-xs p-gutter-md sm:flex-row sm:items-center sm:gap-gutter-lg">
@@ -296,6 +337,7 @@ export default function SuperDashboard(props: Props) {
                     <span className="font-mono text-mono-md">{key}</span>
                   ) : null}
                   {a.target_user_id && a.target_user_id !== a.actor_id && <span className="text-on-surface-variant">· {name(a.target_user_id)}</span>}
+                  {deletedName && <span className="text-on-surface-variant">· {deletedName}</span>}
                 </span>
                 <span className="shrink-0 font-mono text-mono-sm text-outline">{a.event}</span>
               </li>
