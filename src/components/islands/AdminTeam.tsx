@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react';
 import { fmtDate, ROLE_LABEL } from '../../lib/format';
 import { computeDevStats } from '../../lib/queries';
 import type { EarnedBadge, Profile, Task, UserRole } from '../../lib/types';
+import { DevStatCard } from '../features/DevStatCard';
 import { InviteModal } from '../features/LazyModals';
 import { useTeamData } from '../features/useTeamData';
 import { Avatar } from '../ui/Avatar';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
-import { ProgressBar } from '../ui/ProgressBar';
 
 interface Props {
   tasks: Task[];
@@ -74,41 +74,7 @@ export default function AdminTeam(props: Props) {
           {devStats
             .filter((s) => match(s.profile))
             .map((s) => (
-              <a
-                key={s.profile.id}
-                href={`/admin/team/${s.profile.id}`}
-                className={`card flex flex-col gap-gutter-md p-gutter-lg transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-md ${s.profile.status === 'deactivated' ? 'opacity-60' : ''}`}
-              >
-                <div className="flex items-start justify-between gap-gutter-sm">
-                  <div className="flex min-w-0 items-center gap-gutter-md">
-                    <Avatar name={s.profile.full_name} src={s.profile.avatar_url} size="lg" />
-                    <div className="min-w-0">
-                      <h3 className="truncate font-body text-title-lg text-on-surface">{s.profile.full_name}</h3>
-                      <p className="truncate font-body text-body-md text-on-surface-variant">{s.profile.job_title || 'Developer'}</p>
-                    </div>
-                  </div>
-                  <StatusChip status={s.profile.status} />
-                </div>
-                <div className="flex flex-col gap-gutter-xs">
-                  <div className="flex items-center justify-between font-mono text-mono-sm tabular-nums">
-                    <span className="text-on-surface">{s.completionPct}%</span>
-                    <span className="text-on-surface-variant">
-                      {s.approved} / {s.total} tasks
-                    </span>
-                  </div>
-                  <ProgressBar value={s.completionPct} label={`${s.profile.full_name} completion`} />
-                </div>
-                <div className="flex items-center justify-between font-body text-label-md text-on-surface-variant">
-                  <span className="inline-flex items-center gap-gutter-xs">
-                    <Icon name="military_tech" size={16} /> {s.badgeCount} badge{s.badgeCount === 1 ? '' : 's'}
-                  </span>
-                  <span className="inline-flex items-center gap-gutter-xs">
-                    {s.inReview > 0 && <span className="text-warning">{s.inReview} in review</span>}
-                    {s.blocked > 0 && <span className="text-error">{s.blocked} blocked</span>}
-                    {!s.inReview && !s.blocked && <span>{s.total - s.approved} open</span>}
-                  </span>
-                </div>
-              </a>
+              <DevStatCard key={s.profile.id} stats={s} href={`/admin/team/${s.profile.id}`} aside={<StatusChip status={s.profile.status} />} dimmed={s.profile.status === 'deactivated'} />
             ))}
         </section>
       )}

@@ -4,13 +4,13 @@ import { avgReviewHours, computeDevStats, fetchLatestSubmissions, toPersonLite }
 import { getBrowserSupabase } from '../../lib/supabase/browser';
 import type { EarnedBadge, Profile, Task, TaskUpdate } from '../../lib/types';
 import { AttachmentList } from '../features/Attachments';
+import { DevStatCard } from '../features/DevStatCard';
 import { CreateTaskModal, ReviewModal } from '../features/LazyModals';
 import { useTeamData } from '../features/useTeamData';
 import { Avatar } from '../ui/Avatar';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
-import { CountPill, PriorityTag, StatusPill } from '../ui/Pills';
-import { ProgressBar } from '../ui/ProgressBar';
+import { PriorityTag, StatusPill } from '../ui/Pills';
 
 interface Props {
   tasks: Task[];
@@ -173,34 +173,21 @@ export default function AdminDashboard(props: Props) {
               Directory →
             </a>
           </div>
-          <div className="card divide-y divide-outline-variant">
-            {workload.length === 0 && (
+          {workload.length === 0 ? (
+            <div className="card">
               <EmptyState icon="group_add" title="No developers yet">
                 <a href="/admin/team" className="text-primary underline">
                   Invite your first developer
                 </a>
               </EmptyState>
-            )}
-            {workload.map((s) => (
-              <a key={s.profile.id} href={`/admin/team/${s.profile.id}`} className="flex flex-col gap-gutter-sm p-gutter-lg transition-colors hover:bg-surface-container-low">
-                <div className="flex items-center justify-between gap-gutter-sm">
-                  <span className="flex min-w-0 items-center gap-gutter-sm">
-                    <Avatar name={s.profile.full_name} src={s.profile.avatar_url} size="sm" />
-                    <span className="truncate font-body text-title-md text-on-surface">{s.profile.full_name}</span>
-                  </span>
-                  <span className="flex shrink-0 gap-gutter-xs">
-                    {s.blocked > 0 && <CountPill tone="error">{s.blocked} blocked</CountPill>}
-                    {s.inReview > 0 && <CountPill tone="warning">{s.inReview} review</CountPill>}
-                    <CountPill>{s.total - s.approved} open</CountPill>
-                  </span>
-                </div>
-                <ProgressBar value={s.completionPct} label={`${s.profile.full_name} completion`} size="sm" />
-                <span className="font-mono text-mono-sm tabular-nums text-on-surface-variant">
-                  {s.completionPct}% · {s.approved}/{s.total} approved · {s.badgeCount} badge{s.badgeCount === 1 ? '' : 's'}
-                </span>
-              </a>
-            ))}
-          </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 xl:grid-cols-1">
+              {workload.map((s) => (
+                <DevStatCard key={s.profile.id} stats={s} href={`/admin/team/${s.profile.id}`} />
+              ))}
+            </div>
+          )}
         </aside>
       </section>
 
