@@ -67,6 +67,11 @@ The recommended extensions are listed in `.vscode/extensions.json`: Astro, Tailw
 
 `refrence designs/`, `scripts/` and `supabase/` are excluded from the deployment by `.vercelignore`.
 
+### Uptime monitoring and database keep-alive
+
+- **Health check:** `GET /api/health` (or `HEAD`) is public and returns `{"status":"ok"}`. It doesn't touch the database. Point UptimeRobot at `https://your-app.vercel.app/api/health`.
+- **Database keep-alive:** free Supabase projects pause after 7 days without activity. `vercel.json` schedules a Vercel cron that calls `/api/cron/keepalive` daily at 06:00 UTC, which runs one small database query. Set `CRON_SECRET` (any long random string) in the Vercel project's environment variables. Vercel sends it with each cron call, and the route rejects any request without it.
+
 ---
 
 ## Roles and routes

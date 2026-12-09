@@ -18,6 +18,7 @@ export default defineConfig({
       PUBLIC_SITE_URL: envField.string({ context: 'server', access: 'public', optional: true }),
       SUPABASE_SERVICE_ROLE_KEY: envField.string({ context: 'server', access: 'secret' }),
       SUPER_ADMIN_EMAIL: envField.string({ context: 'server', access: 'secret', optional: true }),
+      CRON_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
     },
     validateSecrets: false,
   },

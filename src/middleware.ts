@@ -23,7 +23,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const { url, request, cookies, locals, redirect } = context;
   const pathname = url.pathname.replace(/\/+$/, '') || '/';
 
-  if (pathname.startsWith('/_') || pathname === '/favicon.svg' || pathname === '/robots.txt') {
+  // Static assets, plus health/cron probes that must not create auth sessions.
+  if (pathname.startsWith('/_') || pathname === '/favicon.svg' || pathname === '/robots.txt' || pathname === '/api/health' || pathname.startsWith('/api/cron/')) {
     return next();
   }
 
