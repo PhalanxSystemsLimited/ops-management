@@ -3,7 +3,8 @@
 declare namespace App {
   interface Locals {
     supabase: import('./lib/supabase/server').ServerSupabase;
-    user: import('@supabase/supabase-js').User | null;
+    /** Verified session identity (from the JWT claims). */
+    user: { id: string; email: string | null } | null;
     profile: import('./lib/types').Profile | null;
   }
 }

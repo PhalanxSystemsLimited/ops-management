@@ -8,7 +8,7 @@ export default defineConfig({
   output: 'server',
   adapter: vercel({ maxDuration: 30 }),
   integrations: [react()],
-  prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   security: { checkOrigin: true },
   env: {
     schema: {

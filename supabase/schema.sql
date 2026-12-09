@@ -151,6 +151,24 @@ create table if not exists public.audit_log (
 );
 create index if not exists audit_log_created_idx on public.audit_log (created_at desc);
 
+-- Performance indexes: every foreign key + the app's hot query paths.
+create index if not exists profiles_role_status_idx      on public.profiles (role, status);
+create index if not exists profiles_invited_by_idx       on public.profiles (invited_by);
+create index if not exists tasks_assigned_status_idx     on public.tasks (assigned_to, status);
+create index if not exists tasks_updated_at_idx          on public.tasks (updated_at desc);
+create index if not exists tasks_in_review_idx           on public.tasks (completed_at) where status = 'in_review';
+create index if not exists task_updates_task_type_idx    on public.task_updates (task_id, update_type, created_at desc);
+create index if not exists task_updates_type_created_idx on public.task_updates (update_type, created_at desc);
+create index if not exists task_updates_author_idx       on public.task_updates (author_id);
+create index if not exists user_badges_badge_idx         on public.user_badges (badge_id);
+create index if not exists user_badges_task_idx          on public.user_badges (task_id);
+create index if not exists user_badges_awarded_idx       on public.user_badges (awarded_at desc);
+create index if not exists notifications_actor_idx       on public.notifications (actor_id);
+create index if not exists notifications_task_idx        on public.notifications (task_id);
+create index if not exists audit_log_actor_idx           on public.audit_log (actor_id);
+create index if not exists audit_log_task_idx            on public.audit_log (task_id);
+create index if not exists audit_log_target_idx          on public.audit_log (target_user_id);
+
 -- -----------------------------------------------------------------------------
 -- 3. Seed badges
 -- -----------------------------------------------------------------------------
@@ -811,6 +829,8 @@ grant execute on function public.is_staff() to authenticated;
 
 -- -----------------------------------------------------------------------------
 -- 10. Row-Level Security
+--     auth.uid() / role helpers are wrapped in (select ...) so Postgres evaluates
+--     them once per query instead of once per row (Supabase RLS perf guidance).
 -- -----------------------------------------------------------------------------
 alter table public.profiles      enable row level security;
 alter table public.tasks         enable row level security;
@@ -833,35 +853,35 @@ revoke all on all tables in schema public from anon;
 drop policy if exists "profiles: read visible" on public.profiles;
 create policy "profiles: read visible" on public.profiles
   for select to authenticated
-  using (id = auth.uid() or public.get_my_role() is not null);
+  using (id = (select auth.uid()) or (select public.get_my_role()) is not null);
 
 drop policy if exists "profiles: update own or super" on public.profiles;
 create policy "profiles: update own or super" on public.profiles
   for update to authenticated
-  using (id = auth.uid() or public.get_my_role() = 'super_admin')
-  with check (id = auth.uid() or public.get_my_role() = 'super_admin');
+  using (id = (select auth.uid()) or (select public.get_my_role()) = 'super_admin')
+  with check (id = (select auth.uid()) or (select public.get_my_role()) = 'super_admin');
 
 -- tasks ---------------------------------------------------------------------
 drop policy if exists "tasks: read" on public.tasks;
 create policy "tasks: read" on public.tasks
   for select to authenticated
-  using (public.is_staff() or (public.get_my_role() = 'dev' and assigned_to = auth.uid()));
+  using ((select public.is_staff()) or ((select public.get_my_role()) = 'dev' and assigned_to = (select auth.uid())));
 
 drop policy if exists "tasks: staff insert" on public.tasks;
 create policy "tasks: staff insert" on public.tasks
   for insert to authenticated
-  with check (public.is_staff());
+  with check ((select public.is_staff()));
 
 drop policy if exists "tasks: staff update" on public.tasks;
 create policy "tasks: staff update" on public.tasks
   for update to authenticated
-  using (public.is_staff())
-  with check (public.is_staff());
+  using ((select public.is_staff()))
+  with check ((select public.is_staff()));
 
 drop policy if exists "tasks: staff delete" on public.tasks;
 create policy "tasks: staff delete" on public.tasks
   for delete to authenticated
-  using (public.is_staff());
+  using ((select public.is_staff()));
 
 -- task_updates --------------------------------------------------------------
 drop policy if exists "task_updates: read when task visible" on public.task_updates;
@@ -875,7 +895,7 @@ create policy "task_updates: insert notes" on public.task_updates
   with check (
     update_type in ('comment', 'progress_log')
     and exists (select 1 from public.tasks t where t.id = task_id)
-    and author_id = auth.uid()
+    and author_id = (select auth.uid())
   );
 
 -- badges --------------------------------------------------------------------
@@ -892,21 +912,21 @@ create policy "user_badges: read visible users" on public.user_badges
 -- notifications -------------------------------------------------------------
 drop policy if exists "notifications: read own" on public.notifications;
 create policy "notifications: read own" on public.notifications
-  for select to authenticated using (recipient_id = auth.uid());
+  for select to authenticated using (recipient_id = (select auth.uid()));
 
 drop policy if exists "notifications: update own" on public.notifications;
 create policy "notifications: update own" on public.notifications
   for update to authenticated
-  using (recipient_id = auth.uid()) with check (recipient_id = auth.uid());
+  using (recipient_id = (select auth.uid())) with check (recipient_id = (select auth.uid()));
 
 drop policy if exists "notifications: delete own" on public.notifications;
 create policy "notifications: delete own" on public.notifications
-  for delete to authenticated using (recipient_id = auth.uid());
+  for delete to authenticated using (recipient_id = (select auth.uid()));
 
 -- audit_log: super admin only, append-only -----------------------------------
 drop policy if exists "audit_log: super read" on public.audit_log;
 create policy "audit_log: super read" on public.audit_log
-  for select to authenticated using (public.get_my_role() = 'super_admin');
+  for select to authenticated using ((select public.get_my_role()) = 'super_admin');
 
 revoke insert, update, delete on public.audit_log from anon, authenticated;
 revoke insert, delete on public.profiles from anon, authenticated;
@@ -945,7 +965,7 @@ create policy "task-attachments: upload when task visible" on storage.objects
 drop policy if exists "task-attachments: staff delete" on storage.objects;
 create policy "task-attachments: staff delete" on storage.objects
   for delete to authenticated
-  using (bucket_id = 'task-attachments' and public.is_staff());
+  using (bucket_id = 'task-attachments' and (select public.is_staff()));
 
 -- -----------------------------------------------------------------------------
 -- 12. Realtime

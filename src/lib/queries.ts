@@ -246,3 +246,34 @@ export function avgReviewHours(tasks: Task[]): number | null {
 export function toPersonLite(p: Profile): PersonLite {
   return { id: p.id, full_name: p.full_name, email: p.email, job_title: p.job_title, avatar_url: p.avatar_url, role: p.role };
 }
+
+/** Latest submission per task currently in review — one query, no task-id round trip first. */
+export async function fetchReviewQueueSubmissions(client: Client): Promise<Record<string, TaskUpdate>> {
+  const rows = unwrap(
+    await client
+      .from('task_updates')
+      .select(`${UPDATE_SELECT}, task:tasks!task_updates_task_id_fkey!inner(status)`)
+      .eq('update_type', 'submission')
+      .eq('task.status', 'in_review')
+      .order('created_at', { ascending: false }),
+  ) as unknown as Array<Database['public']['Tables']['task_updates']['Row'] & { author: PersonLite | null }>;
+  const out: Record<string, TaskUpdate> = {};
+  for (const r of rows) {
+    if (!out[r.task_id]) out[r.task_id] = { ...r, attachments: parseAttachments(r.attachments) };
+  }
+  return out;
+}
+
+/** Revision requests on every task assigned to a developer — joined, single query. */
+export async function fetchRevisionHistoryForDev(client: Client, devId: string): Promise<TaskUpdate[]> {
+  const rows = unwrap(
+    await client
+      .from('task_updates')
+      .select(`${UPDATE_SELECT}, task:tasks!task_updates_task_id_fkey!inner(assigned_to)`)
+      .eq('update_type', 'revision_request')
+      .eq('task.assigned_to', devId)
+      .order('created_at', { ascending: false })
+      .limit(100),
+  ) as unknown as Array<Database['public']['Tables']['task_updates']['Row'] & { author: PersonLite | null }>;
+  return rows.map((r) => ({ ...r, attachments: parseAttachments(r.attachments) }));
+}

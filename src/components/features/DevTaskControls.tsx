@@ -4,7 +4,7 @@ import { toast } from '../../lib/client/toast';
 import { STATUS_META } from '../../lib/format';
 import type { Task, TaskStatus } from '../../lib/types';
 import { StatusPill } from '../ui/Pills';
-import { BlockerModal, SubmitWorkModal } from './TaskModals';
+import { BlockerModal, SubmitWorkModal } from './LazyModals';
 
 /** Status options a developer may pick from the current status. */
 export function devStatusOptions(status: TaskStatus): TaskStatus[] {

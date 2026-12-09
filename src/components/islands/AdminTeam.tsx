@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { fmtDate, ROLE_LABEL } from '../../lib/format';
 import { computeDevStats } from '../../lib/queries';
 import type { EarnedBadge, Profile, Task, UserRole } from '../../lib/types';
-import { InviteModal } from '../features/InviteModal';
+import { InviteModal } from '../features/LazyModals';
 import { useTeamData } from '../features/useTeamData';
 import { Avatar } from '../ui/Avatar';
 import { EmptyState } from '../ui/EmptyState';

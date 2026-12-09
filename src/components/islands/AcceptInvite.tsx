@@ -4,7 +4,7 @@ import { api, errorMessage } from '../../lib/client/api';
 import { ROLE_LABEL } from '../../lib/format';
 import { getBrowserSupabase } from '../../lib/supabase/browser';
 import type { Profile } from '../../lib/types';
-import { PASSWORD_RULES } from '../../lib/validation';
+import { PASSWORD_RULES } from '../../lib/password-rules';
 import { Avatar } from '../ui/Avatar';
 import { FormError, Spinner } from '../ui/Field';
 import { Icon } from '../ui/Icon';

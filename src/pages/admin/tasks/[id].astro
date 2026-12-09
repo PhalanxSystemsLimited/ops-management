@@ -10,9 +10,8 @@ const supabase = Astro.locals.supabase;
 const { id } = Astro.params;
 if (!isUuid(id)) return Astro.rewrite('/404');
 
-const task = await fetchTask(supabase, id);
+const [task, updates, people] = await Promise.all([fetchTask(supabase, id), fetchTaskUpdates(supabase, id), fetchPeople(supabase)]);
 if (!task) return Astro.rewrite('/404');
-const [updates, people] = await Promise.all([fetchTaskUpdates(supabase, id), fetchPeople(supabase)]);
 const devs = people.filter((p) => p.role === 'dev' && p.status !== 'deactivated').map(toPersonLite);
 ---
 

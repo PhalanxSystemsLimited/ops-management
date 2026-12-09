@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { TOAST_EVENT, type ToastDetail } from '../../lib/client/toast';
+import { attachToaster, detachToaster, TOAST_EVENT, type ToastDetail } from '../../lib/client/toast';
 import { Icon } from './Icon';
 
 interface Item extends ToastDetail {
@@ -26,7 +26,11 @@ export default function Toaster() {
       setTimeout(() => setItems((prev) => prev.filter((t) => t.id !== id)), detail.kind === 'badge' ? 6000 : 4000);
     };
     window.addEventListener(TOAST_EVENT, onToast);
-    return () => window.removeEventListener(TOAST_EVENT, onToast);
+    for (const detail of attachToaster()) onToast(new CustomEvent(TOAST_EVENT, { detail }));
+    return () => {
+      detachToaster();
+      window.removeEventListener(TOAST_EVENT, onToast);
+    };
   }, []);
 
   return (

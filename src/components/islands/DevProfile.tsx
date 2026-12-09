@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useRealtime } from '../../lib/client/realtime';
 import { fmtDate, fmtDateTime } from '../../lib/format';
-import { avgReviewHours, computeDevStats, fetchEarnedBadges, fetchProfile, fetchRevisionHistory, fetchTasks, sortTasksForWork, toPersonLite } from '../../lib/queries';
+import { avgReviewHours, computeDevStats, fetchEarnedBadges, fetchProfile, fetchRevisionHistoryForDev, fetchTasks, sortTasksForWork, toPersonLite } from '../../lib/queries';
 import { getBrowserSupabase } from '../../lib/supabase/browser';
 import type { Badge, EarnedBadge, PersonLite, Profile, Task, TaskUpdate } from '../../lib/types';
 import { BadgeGrid } from '../features/Badges';
-import { CreateTaskModal } from '../features/TaskModals';
+import { CreateTaskModal } from '../features/LazyModals';
 import { SYSTEM_AUTHOR } from '../features/TaskThread';
 import { Avatar } from '../ui/Avatar';
 import { EmptyState } from '../ui/EmptyState';
@@ -33,11 +33,16 @@ export default function DevProfile(props: Props) {
 
   const refresh = useCallback(async () => {
     const supabase = getBrowserSupabase();
-    const [p, t, e] = await Promise.all([fetchProfile(supabase, props.dev.id), fetchTasks(supabase, { assignedTo: props.dev.id }), fetchEarnedBadges(supabase, props.dev.id)]);
+    const [p, t, e, r] = await Promise.all([
+      fetchProfile(supabase, props.dev.id),
+      fetchTasks(supabase, { assignedTo: props.dev.id }),
+      fetchEarnedBadges(supabase, props.dev.id),
+      fetchRevisionHistoryForDev(supabase, props.dev.id),
+    ]);
     if (p) setDev(p);
     setTasks(t);
     setEarned(e);
-    setRevisions(await fetchRevisionHistory(supabase, t.map((x) => x.id)));
+    setRevisions(r);
   }, [props.dev.id]);
 
   useRealtime(

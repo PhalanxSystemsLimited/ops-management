@@ -39,9 +39,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
       ? new Response(JSON.stringify({ error: message }), { status, headers: { 'Content-Type': 'application/json' } })
       : redirect(to, 303);
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() verifies the session JWT locally against Supabase's cached JWKS
+  // (asymmetric signing keys) instead of a network round trip to the Auth server
+  // on every request; legacy HS256 projects transparently fall back to getUser().
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
+  const user = claims?.sub ? { id: claims.sub, email: typeof claims.email === 'string' ? claims.email : null } : null;
   locals.user = user;
 
   if (user) {

@@ -22,12 +22,17 @@ const profile = Astro.locals.profile as Profile;
 const supabase = Astro.locals.supabase;
 const isStaff = profile.role === 'admin' || profile.role === 'super_admin';
 
-let reviewCount = 0;
-if (isStaff) {
-  const { count } = await supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('status', 'in_review');
-  reviewCount = count ?? 0;
-}
-const notifications = await fetchNotifications(supabase, profile.id).catch(() => []);
+// Independent queries run in parallel.
+const [reviewCount, notifications] = await Promise.all([
+  isStaff
+    ? supabase
+        .from('tasks')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'in_review')
+        .then(({ count }) => count ?? 0)
+    : Promise.resolve(0),
+  fetchNotifications(supabase, profile.id, 20).catch(() => []),
+]);
 
 interface NavItem {
   key: NavKey;
@@ -139,7 +144,7 @@ const brandIcon = profile.role === 'super_admin' ? 'admin_panel_settings' : 'dep
             <h1 class="truncate font-headline text-title-lg text-on-surface">{heading}</h1>
           </div>
           <div class="flex shrink-0 items-center gap-gutter-sm">
-            <NotificationBell client:load userId={profile.id} role={profile.role} initial={notifications} transition:persist="bell" />
+            <NotificationBell client:idle userId={profile.id} role={profile.role} initial={notifications} transition:persist="bell" />
             <form method="post" action="/api/auth/logout" data-astro-reload>
               <button type="submit" class="btn btn-outline btn-sm" aria-label="Sign out">
                 <span class="icon sm:hidden" style="font-size:18px" aria-hidden="true">logout</span>
@@ -180,6 +185,6 @@ const brandIcon = profile.role === 'super_admin' ? 'admin_panel_settings' : 'dep
       }
     </nav>
 
-    <Toaster client:load transition:persist="toaster" />
+    <Toaster client:idle transition:persist="toaster" />
   </body>
 </html>

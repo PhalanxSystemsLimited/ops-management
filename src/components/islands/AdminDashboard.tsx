@@ -4,7 +4,7 @@ import { avgReviewHours, computeDevStats, fetchLatestSubmissions, toPersonLite }
 import { getBrowserSupabase } from '../../lib/supabase/browser';
 import type { EarnedBadge, Profile, Task, TaskUpdate } from '../../lib/types';
 import { AttachmentList } from '../features/Attachments';
-import { CreateTaskModal, ReviewModal } from '../features/TaskModals';
+import { CreateTaskModal, ReviewModal } from '../features/LazyModals';
 import { useTeamData } from '../features/useTeamData';
 import { Avatar } from '../ui/Avatar';
 import { EmptyState } from '../ui/EmptyState';

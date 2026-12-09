@@ -9,7 +9,7 @@ import { getBrowserSupabase } from '../../lib/supabase/browser';
 import type { Attachment, PersonLite, Profile, Task, TaskPriority, TaskStatus, TaskUpdate } from '../../lib/types';
 import { AttachmentList, AttachmentPicker, emptyPending, type PendingAttachments } from '../features/Attachments';
 import { canSubmit, DevStatusSelect, useDevTaskActions } from '../features/DevTaskControls';
-import { ReviewModal } from '../features/TaskModals';
+import { ReviewModal } from '../features/LazyModals';
 import { SYSTEM_AUTHOR, TaskThread } from '../features/TaskThread';
 import { Avatar } from '../ui/Avatar';
 import { Field, FormError, Spinner } from '../ui/Field';

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { fmtDate, isOverdue, STATUS_META } from '../../lib/format';
 import { toPersonLite } from '../../lib/queries';
 import type { EarnedBadge, Profile, Task, TaskPriority, TaskStatus } from '../../lib/types';
-import { CreateTaskModal } from '../features/TaskModals';
+import { CreateTaskModal } from '../features/LazyModals';
 import { useTeamData } from '../features/useTeamData';
 import { Avatar } from '../ui/Avatar';
 import { EmptyState } from '../ui/EmptyState';

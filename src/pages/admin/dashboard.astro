@@ -1,14 +1,15 @@
 ---
 import AdminDashboard from '../../components/islands/AdminDashboard';
 import AppLayout from '../../layouts/AppLayout.astro';
-import { fetchEarnedBadges, fetchLatestSubmissions, fetchPeople, fetchTasks } from '../../lib/queries';
+import { fetchEarnedBadges, fetchPeople, fetchReviewQueueSubmissions, fetchTasks } from '../../lib/queries';
 
 const supabase = Astro.locals.supabase;
-const [tasks, people, earned] = await Promise.all([fetchTasks(supabase), fetchPeople(supabase), fetchEarnedBadges(supabase)]);
-const submissions = await fetchLatestSubmissions(
-  supabase,
-  tasks.filter((t) => t.status === 'in_review').map((t) => t.id),
-);
+const [tasks, people, earned, submissions] = await Promise.all([
+  fetchTasks(supabase),
+  fetchPeople(supabase),
+  fetchEarnedBadges(supabase),
+  fetchReviewQueueSubmissions(supabase),
+]);
 ---
 
 <AppLayout title="Admin Dashboard" heading="Admin Dashboard" crumb="Console" active="admin-review">
