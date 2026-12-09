@@ -1,0 +1,45 @@
+---
+import { PUBLIC_APP_NAME } from 'astro:env/client';
+import BaseHead from './BaseHead.astro';
+
+interface Props {
+  title: string;
+  chip?: { icon: string; label: string };
+}
+const { title, chip = { icon: 'lock', label: 'Invite-Only Workspace' } } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead title={title} />
+  </head>
+  <body>
+    <div class="flex min-h-dvh flex-col justify-between px-gutter-lg py-gutter-lg md:px-gutter-xl md:py-gutter-xl">
+      <header class="mx-auto flex w-full max-w-5xl items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="flex h-8 w-8 items-center justify-center rounded-sm bg-primary text-on-primary">
+            <span class="icon" style="font-size:18px" aria-hidden="true">deployed_code</span>
+          </div>
+          <span class="font-headline text-title-lg text-on-surface">{PUBLIC_APP_NAME}</span>
+        </div>
+        <span
+          role="status"
+          class="inline-flex items-center gap-gutter-xs rounded-full border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-xs font-body text-label-sm text-on-surface-variant"
+        >
+          <span class="icon text-primary" style="font-size:14px" aria-hidden="true">{chip.icon}</span>
+          <span class="hidden sm:inline">{chip.label}</span>
+        </span>
+      </header>
+
+      <main class="mx-auto my-gutter-xl w-full max-w-md animate-page-enter" transition:animate="fade">
+        <slot />
+      </main>
+
+      <footer class="mx-auto flex w-full max-w-5xl flex-col items-center justify-between gap-gutter-xs font-mono text-mono-sm uppercase text-on-surface-variant sm:flex-row">
+        <span>{PUBLIC_APP_NAME} internal · authorized personnel only</span>
+        <span>TLS encrypted session</span>
+      </footer>
+    </div>
+  </body>
+</html>

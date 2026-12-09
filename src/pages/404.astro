@@ -1,0 +1,16 @@
+---
+import AuthLayout from '../layouts/AuthLayout.astro';
+---
+
+<AuthLayout title="Not Found" chip={{ icon: 'search_off', label: 'Not Found' }}>
+  <article class="card flex flex-col gap-gutter-lg p-gutter-xl md:p-section">
+    <span class="flex h-12 w-12 items-center justify-center rounded-full bg-surface-container text-on-surface-variant">
+      <span class="icon" style="font-size:24px" aria-hidden="true">explore_off</span>
+    </span>
+    <div class="flex flex-col gap-gutter-xs">
+      <h1 class="font-headline text-headline-lg text-on-surface">Page not found</h1>
+      <p class="font-body text-body-md text-on-surface-variant">This page doesn't exist, or you don't have access to it.</p>
+    </div>
+    <a href="/" class="btn btn-primary min-h-[44px]">Go to my workspace</a>
+  </article>
+</AuthLayout>

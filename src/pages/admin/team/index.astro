@@ -1,0 +1,14 @@
+---
+import AdminTeam from '../../../components/islands/AdminTeam';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import { fetchEarnedBadges, fetchPeople, fetchTasks } from '../../../lib/queries';
+import type { Profile } from '../../../lib/types';
+
+const profile = Astro.locals.profile as Profile;
+const supabase = Astro.locals.supabase;
+const [tasks, people, earned] = await Promise.all([fetchTasks(supabase), fetchPeople(supabase), fetchEarnedBadges(supabase)]);
+---
+
+<AppLayout title="Team" heading="Team & Developer Profiles" crumb="Team & Tasks" active="admin-team">
+  <AdminTeam client:load tasks={tasks} people={people} earned={earned} viewerRole={profile.role} />
+</AppLayout>

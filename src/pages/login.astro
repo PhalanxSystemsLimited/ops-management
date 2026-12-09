@@ -1,0 +1,12 @@
+---
+import LoginForm from '../components/islands/LoginForm';
+import AuthLayout from '../layouts/AuthLayout.astro';
+
+const next = Astro.url.searchParams.get('next');
+const error = Astro.url.searchParams.get('error');
+const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : null;
+---
+
+<AuthLayout title="Sign In">
+  <LoginForm client:load next={safeNext} queryError={error} />
+</AuthLayout>

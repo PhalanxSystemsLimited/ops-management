@@ -1,0 +1,5 @@
+{
+  "files.exclude": { "**/.astro": true },
+  "search.exclude": { "refrence designs/**": true, "dist/**": true },
+  "tailwindCSS.experimental.configFile": "src/styles/global.css"
+}

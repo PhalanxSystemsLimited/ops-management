@@ -1,0 +1,185 @@
+---
+import { PUBLIC_APP_NAME } from 'astro:env/client';
+import NotificationBell from '../components/islands/NotificationBell';
+import Toaster from '../components/ui/Toaster';
+import { initials, ROLE_LABEL } from '../lib/format';
+import { fetchNotifications } from '../lib/queries';
+import type { Profile } from '../lib/types';
+import BaseHead from './BaseHead.astro';
+
+export type NavKey = 'dev-tasks' | 'dev-badges' | 'admin-review' | 'admin-tasks' | 'admin-team' | 'super';
+
+interface Props {
+  title: string;
+  heading: string;
+  crumb?: string;
+  active: NavKey;
+  back?: { href: string; label: string };
+}
+
+const { title, heading, crumb, active, back } = Astro.props;
+const profile = Astro.locals.profile as Profile;
+const supabase = Astro.locals.supabase;
+const isStaff = profile.role === 'admin' || profile.role === 'super_admin';
+
+let reviewCount = 0;
+if (isStaff) {
+  const { count } = await supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('status', 'in_review');
+  reviewCount = count ?? 0;
+}
+const notifications = await fetchNotifications(supabase, profile.id).catch(() => []);
+
+interface NavItem {
+  key: NavKey;
+  href: string;
+  label: string;
+  short: string;
+  icon: string;
+  count?: number;
+}
+
+const adminNav: NavItem[] = [
+  { key: 'admin-review', href: '/admin/dashboard', label: 'Review Queue', short: 'Review', icon: 'rate_review', count: reviewCount },
+  { key: 'admin-tasks', href: '/admin/tasks', label: 'All Tasks', short: 'Tasks', icon: 'checklist' },
+  { key: 'admin-team', href: '/admin/team', label: 'Team & Profiles', short: 'Team', icon: 'groups' },
+];
+const nav: NavItem[] =
+  profile.role === 'dev'
+    ? [
+        { key: 'dev-tasks', href: '/dev/dashboard', label: 'My Tasks', short: 'Tasks', icon: 'check_box' },
+        { key: 'dev-badges', href: '/dev/dashboard#achievements', label: 'Achievements', short: 'Badges', icon: 'military_tech' },
+      ]
+    : profile.role === 'super_admin'
+      ? [{ key: 'super', href: '/super/dashboard', label: 'Global Oversight', short: 'Oversight', icon: 'monitoring' }, ...adminNav]
+      : adminNav;
+
+const area = profile.role === 'dev' ? 'Dev Workspace' : profile.role === 'admin' ? 'Admin Console' : 'Super Admin';
+const brandIcon = profile.role === 'super_admin' ? 'admin_panel_settings' : 'deployed_code';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead title={title} />
+  </head>
+  <body>
+    <div class="flex min-h-dvh">
+      <!-- Desktop sidebar -->
+      <aside
+        class="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col justify-between border-r border-outline-variant bg-surface-container-low p-gutter-lg lg:flex"
+      >
+        <div class="flex flex-col gap-gutter-xl">
+          <a href="/" class="flex items-center gap-gutter-sm px-gutter-sm">
+            <span class={`flex h-8 w-8 items-center justify-center rounded-sm text-on-primary ${profile.role === 'super_admin' ? 'bg-inverse-surface' : 'bg-primary'}`}>
+              <span class="icon" style="font-size:18px" aria-hidden="true">{brandIcon}</span>
+            </span>
+            <span>
+              <span class="block font-headline text-title-md text-on-surface">{PUBLIC_APP_NAME}</span>
+              <span class="block font-mono text-mono-sm uppercase text-on-surface-variant">{area}</span>
+            </span>
+          </a>
+          <nav aria-label="Main navigation" class="flex flex-col gap-gutter-xs">
+            {
+              nav.map((item) => (
+                <a href={item.href} class="nav-link" aria-current={item.key === active ? 'page' : undefined} data-astro-prefetch>
+                  <span class="icon" style="font-size:18px" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span class="flex-1">{item.label}</span>
+                  {item.count ? (
+                    <span class="rounded-full bg-error px-gutter-sm py-0.5 font-mono text-mono-sm tabular-nums text-white">{item.count}</span>
+                  ) : null}
+                </a>
+              ))
+            }
+          </nav>
+        </div>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-md rounded-md border border-outline-variant bg-surface-container-lowest p-gutter-md">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary font-body text-label-md text-on-primary">
+              {initials(profile.full_name)}
+            </span>
+            <div class="min-w-0">
+              <p class="truncate font-body text-title-md text-on-surface">{profile.full_name}</p>
+              <p class="truncate font-mono text-mono-sm text-on-surface-variant">{profile.job_title || ROLE_LABEL[profile.role]}</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main column -->
+      <div class="flex min-w-0 flex-1 flex-col">
+        <header class="sticky top-0 z-30 flex h-14 items-center justify-between gap-gutter-md border-b border-outline-variant bg-surface-container-lowest/95 px-gutter-lg backdrop-blur lg:px-gutter-xl">
+          <div class="flex min-w-0 items-center gap-gutter-sm">
+            {
+              back ? (
+                <a href={back.href} class="inline-flex shrink-0 items-center gap-gutter-xs font-body text-label-md text-on-surface-variant hover:text-on-surface">
+                  <span class="icon" style="font-size:18px" aria-hidden="true">
+                    arrow_back
+                  </span>
+                  <span class="hidden sm:inline">{back.label}</span>
+                </a>
+              ) : (
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-primary text-on-primary lg:hidden">
+                  <span class="icon" style="font-size:16px" aria-hidden="true">
+                    {brandIcon}
+                  </span>
+                </span>
+              )
+            }
+            {
+              crumb && (
+                <>
+                  <span class="hidden font-mono text-mono-md uppercase text-on-surface-variant sm:inline">{crumb}</span>
+                  <span class="hidden text-outline-variant sm:inline">/</span>
+                </>
+              )
+            }
+            <h1 class="truncate font-headline text-title-lg text-on-surface">{heading}</h1>
+          </div>
+          <div class="flex shrink-0 items-center gap-gutter-sm">
+            <NotificationBell client:load userId={profile.id} role={profile.role} initial={notifications} transition:persist="bell" />
+            <form method="post" action="/api/auth/logout" data-astro-reload>
+              <button type="submit" class="btn btn-outline btn-sm" aria-label="Sign out">
+                <span class="icon sm:hidden" style="font-size:18px" aria-hidden="true">logout</span>
+                <span class="hidden sm:inline">Sign Out</span>
+              </button>
+            </form>
+          </div>
+        </header>
+
+        <main class="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-gutter-xl p-gutter-lg pb-24 animate-page-enter lg:p-gutter-xl lg:pb-gutter-xl" transition:animate="fade">
+          <slot />
+        </main>
+      </div>
+    </div>
+
+    <!-- Mobile bottom navigation -->
+    <nav
+      aria-label="Mobile navigation"
+      class="fixed inset-x-0 bottom-0 z-30 grid h-16 border-t border-outline-variant bg-surface-container-lowest pb-[env(safe-area-inset-bottom)] lg:hidden"
+      style={`grid-template-columns: repeat(${nav.length}, minmax(0, 1fr))`}
+    >
+      {
+        nav.map((item) => (
+          <a
+            href={item.href}
+            aria-current={item.key === active ? 'page' : undefined}
+            class={`relative flex flex-col items-center justify-center gap-0.5 font-body text-label-sm ${item.key === active ? 'text-primary' : 'text-on-surface-variant'}`}
+          >
+            <span class={`icon ${item.key === active ? 'icon-filled' : ''}`} style="font-size:20px" aria-hidden="true">
+              {item.icon}
+            </span>
+            <span>{item.short}</span>
+            {item.count ? (
+              <span class="absolute right-1/2 top-1.5 translate-x-5 rounded-full bg-error px-1.5 font-mono text-[10px] text-white">{item.count}</span>
+            ) : null}
+          </a>
+        ))
+      }
+    </nav>
+
+    <Toaster client:load transition:persist="toaster" />
+  </body>
+</html>

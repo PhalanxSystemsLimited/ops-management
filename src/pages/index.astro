@@ -1,0 +1,7 @@
+---
+import { ROLE_HOME } from '../lib/types';
+
+// The middleware normally handles this; kept as a safe fallback.
+const profile = Astro.locals.profile;
+return Astro.redirect(profile && profile.status === 'active' ? ROLE_HOME[profile.role] : '/login', 303);
+---

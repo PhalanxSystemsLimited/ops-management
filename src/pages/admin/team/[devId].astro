@@ -1,0 +1,30 @@
+---
+import DevProfile from '../../../components/islands/DevProfile';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import { isUuid } from '../../../lib/ids';
+import { fetchBadges, fetchEarnedBadges, fetchPeople, fetchProfile, fetchRevisionHistory, fetchTasks, toPersonLite } from '../../../lib/queries';
+
+const supabase = Astro.locals.supabase;
+const { devId } = Astro.params;
+if (!isUuid(devId)) return Astro.rewrite('/404');
+
+// RLS hides the super admin, so a hidden account can never be opened here by an admin.
+const dev = await fetchProfile(supabase, devId);
+if (!dev || dev.role !== 'dev') return Astro.rewrite('/404');
+
+const [tasks, badges, earned, people] = await Promise.all([
+  fetchTasks(supabase, { assignedTo: dev.id }),
+  fetchBadges(supabase),
+  fetchEarnedBadges(supabase, dev.id),
+  fetchPeople(supabase),
+]);
+const revisions = await fetchRevisionHistory(
+  supabase,
+  tasks.map((t) => t.id),
+);
+const devs = people.filter((p) => p.role === 'dev' && p.status !== 'deactivated').map(toPersonLite);
+---
+
+<AppLayout title={dev.full_name} heading={`Developer Profile: ${dev.full_name}`} back={{ href: '/admin/team', label: 'Team Directory' }} active="admin-team">
+  <DevProfile client:load dev={dev} tasks={tasks} badges={badges} earned={earned} revisions={revisions} devs={devs} />
+</AppLayout>

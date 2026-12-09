@@ -1,0 +1,16 @@
+---
+import AdminTasks from '../../../components/islands/AdminTasks';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import { fetchEarnedBadges, fetchPeople, fetchTasks } from '../../../lib/queries';
+import type { TaskStatus } from '../../../lib/types';
+
+const supabase = Astro.locals.supabase;
+const [tasks, people, earned] = await Promise.all([fetchTasks(supabase), fetchPeople(supabase), fetchEarnedBadges(supabase)]);
+const valid: TaskStatus[] = ['todo', 'in_progress', 'blocked', 'in_review', 'changes_requested', 'approved'];
+const statusParam = Astro.url.searchParams.get('status');
+const initialStatus = valid.find((s) => s === statusParam) ?? 'all';
+---
+
+<AppLayout title="All Tasks" heading="Full Task List" crumb="Team & Tasks" active="admin-tasks">
+  <AdminTasks client:load tasks={tasks} people={people} earned={earned} initialStatus={initialStatus} />
+</AppLayout>

@@ -1,0 +1,20 @@
+---
+import SuperDashboard from '../../components/islands/SuperDashboard';
+import AppLayout from '../../layouts/AppLayout.astro';
+import { fetchAuditLog, fetchEarnedBadges, fetchPeople, fetchReviewActivity, fetchTasks } from '../../lib/queries';
+import type { Profile } from '../../lib/types';
+
+const profile = Astro.locals.profile as Profile;
+const supabase = Astro.locals.supabase;
+const [people, tasks, earned, audit, reviews] = await Promise.all([
+  fetchPeople(supabase),
+  fetchTasks(supabase),
+  fetchEarnedBadges(supabase),
+  fetchAuditLog(supabase),
+  fetchReviewActivity(supabase),
+]);
+---
+
+<AppLayout title="Global Oversight" heading="Global System Oversight" crumb="Super Admin" active="super">
+  <SuperDashboard client:load viewer={profile} people={people} tasks={tasks} earned={earned} audit={audit} reviews={reviews} />
+</AppLayout>

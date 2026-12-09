@@ -1,0 +1,21 @@
+---
+import TaskDetail from '../../../components/islands/TaskDetail';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import { isUuid } from '../../../lib/ids';
+import { fetchPeople, fetchTask, fetchTaskUpdates, toPersonLite } from '../../../lib/queries';
+import type { Profile } from '../../../lib/types';
+
+const profile = Astro.locals.profile as Profile;
+const supabase = Astro.locals.supabase;
+const { id } = Astro.params;
+if (!isUuid(id)) return Astro.rewrite('/404');
+
+const task = await fetchTask(supabase, id);
+if (!task) return Astro.rewrite('/404');
+const [updates, people] = await Promise.all([fetchTaskUpdates(supabase, id), fetchPeople(supabase)]);
+const devs = people.filter((p) => p.role === 'dev' && p.status !== 'deactivated').map(toPersonLite);
+---
+
+<AppLayout title={`${task.task_key} · ${task.title}`} heading={task.task_key} back={{ href: '/admin/tasks', label: 'All Tasks' }} active="admin-tasks">
+  <TaskDetail client:load task={task} updates={updates} viewer={profile} devs={devs} />
+</AppLayout>

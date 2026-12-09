@@ -1,0 +1,308 @@
+import { useCallback, useMemo, useState } from 'react';
+import { api, errorMessage } from '../../lib/client/api';
+import { useRealtime } from '../../lib/client/realtime';
+import { toast } from '../../lib/client/toast';
+import { fmtDateTime, pct, ROLE_LABEL, STATUS_META } from '../../lib/format';
+import { avgReviewHours, computeDevStats, fetchAuditLog, fetchEarnedBadges, fetchPeople, fetchReviewActivity, fetchTasks, type ReviewActivity } from '../../lib/queries';
+import { getBrowserSupabase } from '../../lib/supabase/browser';
+import type { AuditRow, EarnedBadge, Profile, Task, TaskStatus, UserRole } from '../../lib/types';
+import { Avatar } from '../ui/Avatar';
+import { Spinner } from '../ui/Field';
+import { Icon } from '../ui/Icon';
+import { ProgressBar } from '../ui/ProgressBar';
+
+interface Props {
+  viewer: Profile;
+  people: Profile[];
+  tasks: Task[];
+  earned: EarnedBadge[];
+  audit: AuditRow[];
+  reviews: ReviewActivity[];
+}
+
+const EVENT_LABEL: Record<string, { text: string; icon: string }> = {
+  EVENT_TASK_CREATE: { text: 'created task', icon: 'add_task' },
+  EVENT_TASK_REASSIGN: { text: 'reassigned', icon: 'swap_horiz' },
+  EVENT_TASK_DELETE: { text: 'deleted task', icon: 'delete' },
+  EVENT_PROOF_SUBMIT: { text: 'submitted proof for', icon: 'upload_file' },
+  EVENT_REVIEW_APPROVE: { text: 'approved', icon: 'task_alt' },
+  EVENT_REVIEW_RETURN: { text: 'requested changes on', icon: 'undo' },
+  EVENT_TASK_BLOCKED: { text: 'flagged blocker on', icon: 'block' },
+  EVENT_STATUS_CHANGE: { text: 'changed status of', icon: 'sync_alt' },
+  EVENT_TASK_NOTE: { text: 'posted an update on', icon: 'chat_bubble' },
+  EVENT_BADGE_AWARD: { text: 'badge awarded', icon: 'military_tech' },
+  EVENT_AUTH_ACTIVATE: { text: 'completed invite activation', icon: 'how_to_reg' },
+  EVENT_USER_INVITE: { text: 'invited', icon: 'forward_to_inbox' },
+  EVENT_USER_REINVITE: { text: 're-invited', icon: 'forward_to_inbox' },
+  EVENT_USER_DEACTIVATE: { text: 'account deactivated', icon: 'person_off' },
+  EVENT_USER_STATUS: { text: 'account status changed', icon: 'manage_accounts' },
+  EVENT_ROLE_CHANGE: { text: 'role changed', icon: 'admin_panel_settings' },
+  EVENT_SUPER_USER_EDIT: { text: 'edited account', icon: 'admin_panel_settings' },
+};
+
+const STATUS_BAR: TaskStatus[] = ['approved', 'in_review', 'in_progress', 'todo', 'changes_requested', 'blocked'];
+
+export default function SuperDashboard(props: Props) {
+  const [people, setPeople] = useState(props.people);
+  const [tasks, setTasks] = useState(props.tasks);
+  const [earned, setEarned] = useState(props.earned);
+  const [audit, setAudit] = useState(props.audit);
+  const [reviews, setReviews] = useState(props.reviews);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
+
+  const refresh = useCallback(async () => {
+    const supabase = getBrowserSupabase();
+    const [p, t, e, a, r] = await Promise.all([fetchPeople(supabase), fetchTasks(supabase), fetchEarnedBadges(supabase), fetchAuditLog(supabase), fetchReviewActivity(supabase)]);
+    setPeople(p);
+    setTasks(t);
+    setEarned(e);
+    setAudit(a);
+    setReviews(r);
+  }, []);
+
+  useRealtime('super-oversight', [{ table: 'tasks' }, { table: 'profiles' }, { table: 'user_badges', event: 'INSERT' }, { table: 'task_updates', event: 'INSERT' }], () => void refresh(), 400);
+
+  const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
+  const admins = people.filter((p) => p.role === 'admin');
+  const devs = people.filter((p) => p.role === 'dev');
+  const supers = people.filter((p) => p.role === 'super_admin');
+  const approved = tasks.filter((t) => t.status === 'approved').length;
+  const turnaround = avgReviewHours(tasks);
+  const reviewsBy = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of reviews) if (r.author_id) m.set(r.author_id, (m.get(r.author_id) ?? 0) + 1);
+    return m;
+  }, [reviews]);
+  const blocked = tasks.filter((t) => t.status === 'blocked').length;
+  const ROLE_RANK: Record<UserRole, number> = { super_admin: 0, admin: 1, dev: 2 };
+
+  const statusCounts = STATUS_BAR.map((s) => ({ s, n: tasks.filter((t) => t.status === s).length }));
+
+  const rows = people
+    .filter((p) => roleFilter === 'all' || p.role === roleFilter)
+    .sort((a, b) => ROLE_RANK[a.role] - ROLE_RANK[b.role] || a.full_name.localeCompare(b.full_name));
+
+  const changeRole = (user: Profile, role: UserRole) => {
+    if (role === user.role) return;
+    if (role === 'super_admin' && !window.confirm(`Make ${user.full_name} a Super Admin? They will get full control, including over other super admins.`)) return;
+    if (user.role === 'super_admin' && !window.confirm(`Demote ${user.full_name} from Super Admin to ${ROLE_LABEL[role]}?`)) return;
+    void patchUser(user, { role }, `${user.full_name} is now ${ROLE_LABEL[role]}`);
+  };
+
+  const patchUser = async (user: Profile, body: Record<string, unknown>, message: string) => {
+    setBusyId(user.id);
+    try {
+      await api(`/api/super/users/${user.id}`, { method: 'PATCH', body });
+      toast(message);
+      await refresh();
+    } catch (err) {
+      toast(errorMessage(err), 'error');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const name = (id: string | null) => {
+    if (!id) return 'System';
+    if (id === props.viewer.id) return 'You';
+    return byId.get(id)?.full_name ?? 'Removed user';
+  };
+
+  const kpis = [
+    { label: 'Global Completion', value: `${pct(approved, tasks.length)}%`, foot: `${approved} / ${tasks.length} tasks approved`, icon: 'monitoring' },
+    { label: 'Accounts', value: people.length, foot: `${supers.length} super · ${admins.length} admin · ${devs.length} dev`, icon: 'groups' },
+    { label: 'Avg Review SLA', value: turnaround === null ? '—' : `${turnaround.toFixed(1)}h`, foot: 'Submission → approval', icon: 'timer' },
+    { label: 'Blocked Tasks', value: blocked, foot: blocked ? 'Needs attention' : 'No blockers', icon: 'block' },
+  ];
+
+  return (
+    <>
+      <section className="grid grid-cols-2 gap-gutter-md lg:grid-cols-4 lg:gap-gutter-lg">
+        {kpis.map((k) => (
+          <article key={k.label} className="card flex flex-col gap-gutter-xs p-gutter-lg">
+            <span className="flex items-center justify-between font-body text-label-md text-on-surface-variant">
+              {k.label}
+              <Icon name={k.icon} size={18} />
+            </span>
+            <span className="font-headline text-headline-lg tabular-nums text-on-surface">{k.value}</span>
+            <span className="font-mono text-mono-sm text-on-surface-variant">{k.foot}</span>
+          </article>
+        ))}
+      </section>
+
+      <section className="card flex flex-col gap-gutter-md p-gutter-lg">
+        <div className="flex items-center justify-between">
+          <h2 className="font-body text-title-lg text-on-surface">Task Pipeline</h2>
+          <a href="/admin/tasks" className="font-body text-label-md text-primary hover:underline">
+            Open all tasks →
+          </a>
+        </div>
+        <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-container" role="img" aria-label="Task status distribution">
+          {statusCounts.map(({ s, n }) =>
+            n ? <span key={s} className={`${STATUS_META[s].dot} h-full transition-[width] duration-700 ease-progress`} style={{ width: `${(n / tasks.length) * 100}%` }} title={`${STATUS_META[s].label}: ${n}`} /> : null,
+          )}
+        </div>
+        <ul className="flex flex-wrap gap-x-gutter-lg gap-y-gutter-xs">
+          {statusCounts.map(({ s, n }) => (
+            <li key={s} className="flex items-center gap-gutter-xs font-body text-label-md text-on-surface-variant">
+              <span className={`h-2 w-2 rounded-full ${STATUS_META[s].dot}`} />
+              {STATUS_META[s].label} <span className="font-mono tabular-nums text-on-surface">{n}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-gutter-md">
+        <div className="flex flex-col gap-gutter-sm sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="font-headline text-headline-md text-on-surface">User &amp; Access Matrix</h2>
+            <p className="font-body text-body-md text-on-surface-variant">
+              Promote or demote anyone, including other super admins. You can't change your own role or access.
+            </p>
+          </div>
+          <select className="field w-auto" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value as typeof roleFilter)} aria-label="Filter by role">
+            <option value="all">All roles</option>
+            <option value="super_admin">Super Admins</option>
+            <option value="admin">Admins</option>
+            <option value="dev">Developers</option>
+          </select>
+        </div>
+
+        <div className="card overflow-x-auto">
+          <table className="w-full min-w-[820px] border-collapse text-left">
+            <thead className="border-b border-outline-variant bg-surface-container-low">
+              <tr>
+                <th scope="col" className="th">User</th>
+                <th scope="col" className="th">Role</th>
+                <th scope="col" className="th">Throughput</th>
+                <th scope="col" className="th">Access</th>
+                <th scope="col" className="th text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-outline-variant">
+              {rows.map((p) => {
+                const s = p.role === 'dev' ? computeDevStats(p, tasks, earned) : null;
+                const busy = busyId === p.id;
+                const isSelf = p.id === props.viewer.id;
+                return (
+                  <tr key={p.id} className={`hover:bg-surface-container-low/60 ${p.status === 'deactivated' ? 'opacity-60' : ''}`}>
+                    <td className="td">
+                      <span className="flex items-center gap-gutter-md">
+                        <Avatar name={p.full_name} size="sm" tone={p.role === 'admin' ? 'neutral' : 'primary'} />
+                        <span className="min-w-0">
+                          <span className="block font-body text-title-md text-on-surface">
+                            {p.full_name}
+                            {isSelf && <span className="font-body text-label-sm text-on-surface-variant"> (you)</span>}
+                          </span>
+                          <span className="block font-mono text-mono-sm text-on-surface-variant">{p.job_title || p.email}</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td className="td">
+                      {isSelf ? (
+                        <span className="rounded-full bg-inverse-surface px-gutter-sm py-0.5 font-body text-label-sm text-inverse-on-surface">{ROLE_LABEL[p.role]}</span>
+                      ) : (
+                        <select
+                          className="field w-auto py-gutter-xs text-label-md"
+                          value={p.role}
+                          disabled={busy}
+                          aria-label={`Role for ${p.full_name}`}
+                          onChange={(e) => changeRole(p, e.target.value as UserRole)}
+                        >
+                          <option value="dev">Developer</option>
+                          <option value="admin">Admin</option>
+                          <option value="super_admin">Super Admin</option>
+                        </select>
+                      )}
+                    </td>
+                    <td className="td min-w-[200px]">
+                      {s ? (
+                        <span className="flex flex-col gap-gutter-xs">
+                          <span className="font-mono text-mono-sm tabular-nums text-on-surface">
+                            {s.completionPct}% ({s.approved}/{s.total}) · {s.badgeCount} badge{s.badgeCount === 1 ? '' : 's'}
+                          </span>
+                          <ProgressBar value={s.completionPct} label={`${p.full_name} completion`} size="sm" />
+                        </span>
+                      ) : (
+                        <span className="font-mono text-mono-sm tabular-nums text-on-surface">{reviewsBy.get(p.id) ?? 0} review decisions</span>
+                      )}
+                    </td>
+                    <td className="td">
+                      <span
+                        className={`rounded-full px-gutter-sm py-0.5 font-body text-label-sm ${
+                          p.status === 'active' ? 'bg-success-container text-on-success-container' : p.status === 'invited' ? 'bg-warning-container text-on-warning-container' : 'bg-surface-container-high text-on-surface-variant'
+                        }`}
+                      >
+                        {p.status}
+                      </span>
+                    </td>
+                    <td className="td text-right">
+                      <span className="inline-flex items-center gap-gutter-sm">
+                        {busy && <Spinner className="text-primary" />}
+                        {p.role === 'dev' && (
+                          <a href={`/admin/team/${p.id}`} className="btn btn-outline btn-sm">
+                            Inspect
+                          </a>
+                        )}
+                        {isSelf ? null : p.status === 'deactivated' ? (
+                          <button type="button" disabled={busy} onClick={() => void patchUser(p, { status: 'active' }, `${p.full_name} reactivated`)} className="btn btn-outline btn-sm">
+                            Reactivate
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => {
+                              if (window.confirm(`Deactivate ${p.full_name}? They will be signed out and blocked from signing in.`)) {
+                                void patchUser(p, { status: 'deactivated' }, `${p.full_name} deactivated`);
+                              }
+                            }}
+                            className="btn btn-danger btn-sm"
+                          >
+                            Deactivate
+                          </button>
+                        )}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-gutter-md">
+        <h2 className="font-headline text-headline-md text-on-surface">Immutable System Audit Trail</h2>
+        <ol className="card divide-y divide-outline-variant">
+          {audit.length === 0 && <li className="p-gutter-lg font-body text-body-md text-on-surface-variant">No events recorded yet.</li>}
+          {audit.map((a) => {
+            const meta = EVENT_LABEL[a.event] ?? { text: a.event.toLowerCase(), icon: 'info' };
+            const details = (a.details && typeof a.details === 'object' && !Array.isArray(a.details) ? a.details : {}) as Record<string, unknown>;
+            const key = typeof details.key === 'string' ? details.key : null;
+            return (
+              <li key={a.id} className="flex flex-col gap-gutter-xs p-gutter-md sm:flex-row sm:items-center sm:gap-gutter-lg">
+                <span className="w-28 shrink-0 font-mono text-mono-sm tabular-nums text-on-surface-variant">{fmtDateTime(a.created_at)}</span>
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-gutter-xs font-body text-body-md text-on-surface">
+                  <Icon name={meta.icon} size={16} className="text-on-surface-variant" />
+                  <strong>{name(a.actor_id)}</strong>
+                  <span className="text-on-surface-variant">{meta.text}</span>
+                  {key && a.task_id ? (
+                    <a href={`/admin/tasks/${a.task_id}`} className="font-mono text-mono-md text-primary hover:underline">
+                      {key}
+                    </a>
+                  ) : key ? (
+                    <span className="font-mono text-mono-md">{key}</span>
+                  ) : null}
+                  {a.target_user_id && a.target_user_id !== a.actor_id && <span className="text-on-surface-variant">· {name(a.target_user_id)}</span>}
+                </span>
+                <span className="shrink-0 font-mono text-mono-sm text-outline">{a.event}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    </>
+  );
+}

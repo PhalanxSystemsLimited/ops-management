@@ -1,0 +1,21 @@
+---
+import TaskDetail from '../../../components/islands/TaskDetail';
+import AppLayout from '../../../layouts/AppLayout.astro';
+import { isUuid } from '../../../lib/ids';
+import { fetchTask, fetchTaskUpdates } from '../../../lib/queries';
+import type { Profile } from '../../../lib/types';
+
+const profile = Astro.locals.profile as Profile;
+const supabase = Astro.locals.supabase;
+const { id } = Astro.params;
+if (!isUuid(id)) return Astro.rewrite('/404');
+
+// RLS only returns tasks assigned to this developer.
+const task = await fetchTask(supabase, id);
+if (!task) return Astro.rewrite('/404');
+const updates = await fetchTaskUpdates(supabase, id);
+---
+
+<AppLayout title={`${task.task_key} · ${task.title}`} heading={task.task_key} back={{ href: '/dev/dashboard', label: 'Back to My Tasks' }} active="dev-tasks">
+  <TaskDetail client:load task={task} updates={updates} viewer={profile} devs={[]} />
+</AppLayout>

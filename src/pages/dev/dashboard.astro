@@ -1,0 +1,19 @@
+---
+import DevDashboard from '../../components/islands/DevDashboard';
+import AppLayout from '../../layouts/AppLayout.astro';
+import { fetchBadges, fetchEarnedBadges, fetchTasks } from '../../lib/queries';
+import type { Profile } from '../../lib/types';
+
+const profile = Astro.locals.profile as Profile;
+const supabase = Astro.locals.supabase;
+const [tasks, badges, earned] = await Promise.all([
+  fetchTasks(supabase, { assignedTo: profile.id }),
+  fetchBadges(supabase),
+  fetchEarnedBadges(supabase, profile.id),
+]);
+const firstName = profile.full_name.split(' ')[0] || profile.full_name;
+---
+
+<AppLayout title="My Tasks" heading="Developer Dashboard" crumb={`Hi, ${firstName}`} active="dev-tasks">
+  <DevDashboard client:load profile={profile} tasks={tasks} badges={badges} earned={earned} />
+</AppLayout>

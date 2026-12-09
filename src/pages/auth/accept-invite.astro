@@ -1,0 +1,12 @@
+---
+import AcceptInvite from '../../components/islands/AcceptInvite';
+import AuthLayout from '../../layouts/AuthLayout.astro';
+
+const mode = Astro.url.searchParams.get('mode') === 'reset' ? 'reset' : 'invite';
+// Present when the user already has a session (e.g. an invited user sent here by the middleware).
+const profile = Astro.locals.profile && Astro.locals.profile.status !== 'deactivated' ? Astro.locals.profile : null;
+---
+
+<AuthLayout title={mode === 'reset' ? 'Reset Password' : 'Activate Account'} chip={{ icon: 'verified_user', label: 'Secure Onboarding' }}>
+  <AcceptInvite client:load initialProfile={profile} mode={mode} />
+</AuthLayout>
