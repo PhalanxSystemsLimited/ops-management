@@ -218,6 +218,9 @@
     font-family: 'Material Symbols Outlined';
     font-weight: normal;
     font-style: normal;
+    /* Ligature names must stay lowercase, even inside uppercase text. */
+    text-transform: none;
+    letter-spacing: normal;
     display: inline-block;
     width: 1em;
     height: 1em;

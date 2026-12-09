@@ -3,6 +3,8 @@ import type { Database, Json } from './database.types';
 import { pct } from './format';
 import type {
   Attachment,
+  ChecklistCount,
+  ChecklistItem,
   AuditRow,
   Badge,
   DevStats,
@@ -276,4 +278,25 @@ export async function fetchRevisionHistoryForDev(client: Client, devId: string):
       .limit(100),
   ) as unknown as Array<Database['public']['Tables']['task_updates']['Row'] & { author: PersonLite | null }>;
   return rows.map((r) => ({ ...r, attachments: parseAttachments(r.attachments) }));
+}
+
+/** Checklist items of one task, in order. Resolves to null if checklists aren't set up yet. */
+export async function fetchChecklist(client: Client, taskId: string): Promise<ChecklistItem[] | null> {
+  const { data, error } = await client.from('task_checklist_items').select('*').eq('task_id', taskId).order('position').order('created_at');
+  if (error) return null;
+  return data;
+}
+
+/** Done / total checklist items per task (for progress on cards). Empty if not set up. */
+export async function fetchChecklistCounts(client: Client): Promise<Map<string, ChecklistCount>> {
+  const { data, error } = await client.from('task_checklist_items').select('task_id, is_done');
+  const out = new Map<string, ChecklistCount>();
+  if (error || !data) return out;
+  for (const row of data) {
+    const c = out.get(row.task_id) ?? { done: 0, total: 0 };
+    c.total++;
+    if (row.is_done) c.done++;
+    out.set(row.task_id, c);
+  }
+  return out;
 }

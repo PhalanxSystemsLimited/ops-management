@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type SubmitEvent } f
 import { api, errorMessage } from '../../lib/client/api';
 import { confirmDialog } from '../../lib/client/confirm';
 import { useRealtime } from '../../lib/client/realtime';
+import { useRevalidateIfCached } from '../../lib/client/useRevalidateIfCached';
 import { uploadTaskFiles } from '../../lib/client/storage';
 import { toast } from '../../lib/client/toast';
 import { fmtDate, fmtDateTime, fromDateInput, isOverdue, STATUS_META, toDateInput } from '../../lib/format';
@@ -9,6 +10,7 @@ import { fetchTask, fetchTaskUpdates } from '../../lib/queries';
 import { getBrowserSupabase } from '../../lib/supabase/browser';
 import type { Attachment, PersonLite, Profile, Task, TaskPriority, TaskStatus, TaskUpdate } from '../../lib/types';
 import { AttachmentList, AttachmentPicker, emptyPending, type PendingAttachments } from '../features/Attachments';
+import { Checklist } from '../features/Checklist';
 import { canSubmit, DevStatusSelect, useDevTaskActions } from '../features/DevTaskControls';
 import { ReviewModal } from '../features/LazyModals';
 import { SYSTEM_AUTHOR, TaskThread } from '../features/TaskThread';
@@ -62,6 +64,8 @@ export default function TaskDetail(props: Props) {
     setTask(t);
     setUpdates(u);
   }, [props.task.id, backHref]);
+
+  useRevalidateIfCached(() => refresh());
 
   useRealtime(
     `task:${props.task.id}`,
@@ -146,6 +150,8 @@ export default function TaskDetail(props: Props) {
             )}
           </article>
 
+          <Checklist taskId={task.id} canEdit={!isDev} canTick={!isDev || task.assigned_to === props.viewer.id} />
+
           {/* Work panel */}
           {isDev ? (
             <DevWorkPanel task={task} devActions={devActions} onPosted={() => void refresh()} />
@@ -220,7 +226,7 @@ export default function TaskDetail(props: Props) {
 function PersonRow({ label, person, href }: { label: string; person: PersonLite | null; href?: string }) {
   const body = (
     <div className="flex items-center gap-gutter-md">
-      <Avatar name={person?.full_name ?? SYSTEM_AUTHOR} size="sm" tone={person ? 'primary' : 'neutral'} />
+      <Avatar name={person?.full_name ?? SYSTEM_AUTHOR} src={person?.avatar_url} size="sm" tone={person ? 'primary' : 'neutral'} />
       <div className="min-w-0">
         <p className="font-body text-label-sm uppercase text-on-surface-variant">{label}</p>
         <p className="truncate font-body text-title-md text-on-surface">{person?.full_name ?? (label === 'Assignee' ? 'Unassigned' : SYSTEM_AUTHOR)}</p>

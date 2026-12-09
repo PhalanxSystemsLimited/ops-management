@@ -12,5 +12,5 @@ const initialStatus = valid.find((s) => s === statusParam) ?? 'all';
 ---
 
 <AppLayout title="All Tasks" heading="Full Task List" crumb="Team & Tasks" active="admin-tasks">
-  <AdminTasks client:load tasks={tasks} people={people} earned={earned} initialStatus={initialStatus} />
+  <AdminTasks client:load tasks={tasks} people={people} earned={earned} initialStatus={initialStatus} viewerRole={Astro.locals.profile!.role} />
 </AppLayout>

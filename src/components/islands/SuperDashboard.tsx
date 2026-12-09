@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { api, errorMessage } from '../../lib/client/api';
 import { confirmDialog } from '../../lib/client/confirm';
 import { useRealtime } from '../../lib/client/realtime';
+import { useRevalidateIfCached } from '../../lib/client/useRevalidateIfCached';
 import { toast } from '../../lib/client/toast';
 import { fmtDateTime, pct, ROLE_LABEL, STATUS_META } from '../../lib/format';
 import { avgReviewHours, computeDevStats, fetchAuditLog, fetchEarnedBadges, fetchPeople, fetchReviewActivity, fetchTasks, type ReviewActivity } from '../../lib/queries';
@@ -69,6 +70,8 @@ export default function SuperDashboard(props: Props) {
       fetchAuditLog(supabase).then(setAudit),
     ]);
   }, []);
+
+  useRevalidateIfCached(() => refresh());
 
   useRealtime(
     'super-oversight',
@@ -275,7 +278,7 @@ export default function SuperDashboard(props: Props) {
                   <tr key={p.id} className={`hover:bg-surface-container-low/60 ${p.status === 'deactivated' ? 'opacity-60' : ''}`}>
                     <td className="td">
                       <span className="flex items-center gap-gutter-md">
-                        <Avatar name={p.full_name} size="sm" tone={p.role === 'admin' ? 'neutral' : 'primary'} />
+                        <Avatar name={p.full_name} src={p.avatar_url} size="sm" tone={p.role === 'admin' ? 'neutral' : 'primary'} />
                         <span className="min-w-0">
                           <span className="block font-body text-title-md text-on-surface">
                             {p.full_name}

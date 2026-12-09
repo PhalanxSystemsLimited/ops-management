@@ -124,7 +124,7 @@ export default function AdminDashboard(props: Props) {
                   <li key={t.id} className={`card flex flex-col gap-gutter-md p-gutter-lg animate-fade-in ${team.flash.has(t.id) ? 'animate-flash' : ''}`}>
                     <header className="flex items-start justify-between gap-gutter-md">
                       <div className="flex min-w-0 items-start gap-gutter-md">
-                        <Avatar name={t.assignee?.full_name} />
+                        <Avatar name={t.assignee?.full_name} src={t.assignee?.avatar_url} />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-x-gutter-sm">
                             <span className="font-mono text-mono-sm text-on-surface-variant">{t.task_key}</span>
@@ -185,7 +185,7 @@ export default function AdminDashboard(props: Props) {
               <a key={s.profile.id} href={`/admin/team/${s.profile.id}`} className="flex flex-col gap-gutter-sm p-gutter-lg transition-colors hover:bg-surface-container-low">
                 <div className="flex items-center justify-between gap-gutter-sm">
                   <span className="flex min-w-0 items-center gap-gutter-sm">
-                    <Avatar name={s.profile.full_name} size="sm" />
+                    <Avatar name={s.profile.full_name} src={s.profile.avatar_url} size="sm" />
                     <span className="truncate font-body text-title-md text-on-surface">{s.profile.full_name}</span>
                   </span>
                   <span className="flex shrink-0 gap-gutter-xs">

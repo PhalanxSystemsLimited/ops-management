@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useRealtime } from '../../lib/client/realtime';
+import { useRevalidateIfCached } from '../../lib/client/useRevalidateIfCached';
 import { fmtDate, isOverdue } from '../../lib/format';
 import { computeDevStats, fetchEarnedBadges, fetchProfile, fetchTasks, sortTasksForWork } from '../../lib/queries';
 import { getBrowserSupabase } from '../../lib/supabase/browser';
@@ -51,6 +52,8 @@ export default function DevDashboard(props: Props) {
     if (p) setProfile(p);
     setEarned(e);
   }, [props.profile.id]);
+
+  useRevalidateIfCached(() => refresh());
 
   useRealtime(
     `dev-dashboard:${props.profile.id}`,

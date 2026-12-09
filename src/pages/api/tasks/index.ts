@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { dbFail, isResponse, json, parseBody, requireRole } from '../../../lib/api';
 import { fetchTask } from '../../../lib/queries';
 import { createTaskSchema } from '../../../lib/validation';
+import { queueEmailDelivery } from '../../../lib/email/notifications';
 
 /** Create and assign a task (admins and super admin). */
 export const POST: APIRoute = async ({ request, locals }) => {
@@ -29,5 +30,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (error || !data) return dbFail(error);
 
   const task = await fetchTask(locals.supabase, data.id);
+  queueEmailDelivery(request);
   return json({ task }, 201);
 };

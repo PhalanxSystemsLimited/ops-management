@@ -8,7 +8,9 @@ export default defineConfig({
   output: 'server',
   adapter: vercel({ maxDuration: 30 }),
   integrations: [react()],
-  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
+  // Hover prefetch is handled by src/lib/client/page-cache.ts (Astro's own prefetch can't
+  // reuse pages sent with Cache-Control: no-store).
+  prefetch: false,
   security: { checkOrigin: true },
   env: {
     schema: {
@@ -19,6 +21,12 @@ export default defineConfig({
       SUPABASE_SERVICE_ROLE_KEY: envField.string({ context: 'server', access: 'secret' }),
       SUPER_ADMIN_EMAIL: envField.string({ context: 'server', access: 'secret', optional: true }),
       CRON_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // App emails (notifications, reminders). All optional: email is off until SMTP_HOST/USER/PASS are set.
+      SMTP_HOST: envField.string({ context: 'server', access: 'secret', optional: true }),
+      SMTP_PORT: envField.number({ context: 'server', access: 'secret', optional: true }),
+      SMTP_USER: envField.string({ context: 'server', access: 'secret', optional: true }),
+      SMTP_PASS: envField.string({ context: 'server', access: 'secret', optional: true }),
+      SMTP_FROM: envField.string({ context: 'server', access: 'secret', optional: true }),
     },
     validateSecrets: false,
   },

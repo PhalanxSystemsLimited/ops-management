@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useRealtime } from '../../lib/client/realtime';
+import { useRevalidateIfCached } from '../../lib/client/useRevalidateIfCached';
 import { fetchEarnedBadges, fetchPeople, fetchTasks } from '../../lib/queries';
 import { getBrowserSupabase } from '../../lib/supabase/browser';
 import type { EarnedBadge, Profile, Task } from '../../lib/types';
@@ -23,6 +24,8 @@ export function useTeamData(initial: TeamData, channel: string, onRefreshed?: ()
     setData({ tasks, people, earned });
     after.current?.();
   }, []);
+
+  useRevalidateIfCached(refresh);
 
   useRealtime(channel, [{ table: 'tasks' }, { table: 'profiles' }, { table: 'user_badges', event: 'INSERT' }], (payloads) => {
     const ids = payloads

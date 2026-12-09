@@ -18,6 +18,8 @@ const TYPE_ICON: Record<string, string> = {
   badge_awarded: 'military_tech',
   task_comment: 'chat_bubble',
   due_date_changed: 'event',
+  due_soon: 'alarm',
+  task_overdue: 'warning',
 };
 
 /** Header bell with live unread count, dropdown list and toasts for new events. */

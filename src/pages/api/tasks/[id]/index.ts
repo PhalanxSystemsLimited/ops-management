@@ -3,6 +3,7 @@ import { dbFail, fail, isResponse, json, parseBody, requireRole } from '../../..
 import type { Database } from '../../../../lib/database.types';
 import { fetchTask } from '../../../../lib/queries';
 import { attachmentsBelongTo, updateTaskSchema } from '../../../../lib/validation';
+import { queueEmailDelivery } from '../../../../lib/email/notifications';
 
 /** Edit / reassign a task. Only the super admin may force a status override. */
 export const PATCH: APIRoute = async ({ params, request, locals }) => {
@@ -45,6 +46,7 @@ export const PATCH: APIRoute = async ({ params, request, locals }) => {
     });
   }
 
+  queueEmailDelivery(request);
   return json({ task: await fetchTask(locals.supabase, id) });
 };
 

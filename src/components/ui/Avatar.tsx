@@ -17,7 +17,7 @@ const SIZES = {
 export function Avatar({ name, src, size = 'md', tone = 'primary' }: AvatarProps) {
   const toneClass = tone === 'primary' ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface-variant';
   if (src) {
-    return <img src={src} alt="" className={`${SIZES[size]} shrink-0 rounded-full object-cover`} />;
+    return <img src={src} alt="" loading="lazy" decoding="async" className={`${SIZES[size]} shrink-0 rounded-full object-cover`} />;
   }
   return (
     <span className={`${SIZES[size]} ${toneClass} inline-flex shrink-0 items-center justify-center rounded-full font-body font-semibold`}>

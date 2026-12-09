@@ -1,0 +1,12 @@
+---
+import Reports from '../../components/islands/Reports';
+import AppLayout from '../../layouts/AppLayout.astro';
+import { fetchPeople, fetchTasks } from '../../lib/queries';
+
+const supabase = Astro.locals.supabase;
+const [tasks, people] = await Promise.all([fetchTasks(supabase), fetchPeople(supabase)]);
+---
+
+<AppLayout title="Reports" heading="Team Reports" crumb="Team & Tasks" active="admin-reports">
+  <Reports client:load tasks={tasks} people={people} />
+</AppLayout>

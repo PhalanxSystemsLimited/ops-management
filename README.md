@@ -70,7 +70,17 @@ The recommended extensions are listed in `.vscode/extensions.json`: Astro, Tailw
 ### Uptime monitoring and database keep-alive
 
 - **Health check:** `GET /api/health` (or `HEAD`) is public and returns `{"status":"ok"}`. It doesn't touch the database. Point UptimeRobot at `https://your-app.vercel.app/api/health`.
-- **Database keep-alive:** free Supabase projects pause after 7 days without activity. `vercel.json` schedules a Vercel cron that calls `/api/cron/keepalive` daily at 06:00 UTC, which runs one small database query. Set `CRON_SECRET` (any long random string) in the Vercel project's environment variables. Vercel sends it with each cron call, and the route rejects any request without it.
+- **Daily job (keep-alive + reminders):** free Supabase projects pause after 7 days without activity. `vercel.json` schedules a Vercel cron that calls `/api/cron/daily` at 03:00 UTC (08:00 PKT). It runs one small database query, creates "due within 24 hours" and "overdue" reminders, and sends any notification emails still waiting. Set `CRON_SECRET` (any long random string) in the Vercel project's environment variables; Vercel sends it with each cron call and the route rejects requests without it. `/api/cron/keepalive` still works as a ping-only endpoint.
+
+### Email notifications
+
+Assignments, submissions for review, blockers, change requests, approvals and due-date reminders are emailed as well as shown in the bell. Comments stay in-app only. Each person can turn emails off under **My profile** (click your name in the sidebar).
+
+Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` (and optionally `SMTP_FROM`) in Vercel. For Gmail use `smtp.gmail.com`, port `465` and a 16-character App Password. Without them, notifications stay in-app only.
+
+### Database updates
+
+New features ship with migrations in `supabase/migrations/`. Run each new file once in **Supabase → SQL Editor** (they are safe to run again). `supabase/schema.sql` always contains everything, for fresh installs. Until a migration is run, the features that need it switch themselves off and the rest of the app keeps working.
 
 ---
 

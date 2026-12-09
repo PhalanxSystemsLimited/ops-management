@@ -33,3 +33,23 @@ export async function resolveAttachmentUrl(attachment: Attachment): Promise<stri
   if (error) throw new Error(error.message);
   return data.signedUrl;
 }
+
+export const AVATAR_BUCKET = 'avatars';
+
+/** Upload a compressed avatar into `<userId>/…` (storage RLS only allows your own folder). */
+export async function uploadAvatar(userId: string, blob: Blob, type: 'image/webp' | 'image/jpeg'): Promise<string> {
+  const supabase = getBrowserSupabase();
+  const path = `${userId}/${Date.now()}-${crypto.randomUUID().slice(0, 6)}.${type === 'image/webp' ? 'webp' : 'jpg'}`;
+  const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(path, blob, {
+    contentType: type,
+    cacheControl: '31536000',
+    upsert: false,
+  });
+  if (error) {
+    if (/bucket not found/i.test(error.message)) {
+      throw new Error('Profile photos are not set up yet. Run the latest database migration in Supabase.');
+    }
+    throw new Error(`Upload failed: ${error.message}`);
+  }
+  return supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl;
+}

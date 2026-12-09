@@ -35,7 +35,7 @@ export function TaskThread({ updates, highlightIds }: { updates: TaskUpdate[]; h
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-gutter-sm gap-y-0.5">
                 <span className="inline-flex items-center gap-gutter-xs font-body text-title-md text-on-surface">
-                  {u.author && <Avatar name={u.author.full_name} size="sm" tone="neutral" />}
+                  {u.author && <Avatar name={u.author.full_name} src={u.author.avatar_url} size="sm" tone="neutral" />}
                   {u.author?.full_name ?? SYSTEM_AUTHOR}
                 </span>
                 <span className="font-body text-label-md text-on-surface-variant">{meta.label}</span>

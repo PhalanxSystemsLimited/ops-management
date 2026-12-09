@@ -123,3 +123,24 @@ export const superUserSchema = z
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, { message: 'Nothing to update' });
+
+/** Self-service profile edits (PATCH /api/me). */
+export const meSchema = z
+  .object({
+    full_name: z.string().trim().min(1).max(120).optional(),
+    job_title: z.string().trim().max(120).optional(),
+    avatar_url: z.string().trim().max(1000).nullable().optional(),
+    email_notifications: z.boolean().optional(),
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), { message: 'Nothing to update' });
+
+export const checklistAddSchema = z.object({
+  title: z.string().trim().min(1, 'Write the item first').max(300),
+});
+
+export const checklistUpdateSchema = z
+  .object({
+    is_done: z.boolean().optional(),
+    title: z.string().trim().min(1).max(300).optional(),
+  })
+  .refine((v) => v.is_done !== undefined || v.title !== undefined, { message: 'Nothing to update' });

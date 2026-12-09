@@ -63,3 +63,9 @@ export const ROLE_HOME: Record<UserRole, string> = {
 
 export const STATUS_ORDER: TaskStatus[] = ['changes_requested', 'blocked', 'in_progress', 'todo', 'in_review', 'approved'];
 export const PRIORITY_ORDER: TaskPriority[] = ['urgent', 'high', 'medium', 'low'];
+
+export type ChecklistItem = import('./database.types').Database['public']['Tables']['task_checklist_items']['Row'];
+export interface ChecklistCount {
+  done: number;
+  total: number;
+}

@@ -43,6 +43,9 @@ export function dbFail(error: { message: string; code?: string } | null | undefi
   if (!error) return fail(fallback, 500);
   if (error.code === '42501' || /row-level security/i.test(error.message)) return fail('Not allowed', 403);
   if (error.code === 'PGRST116') return fail('Not found', 404);
+  if (error.code === '42P01' || error.code === 'PGRST205' || /could not find the table/i.test(error.message)) {
+    return fail('This feature needs the latest database migration. Run it in Supabase → SQL Editor.', 503);
+  }
   return fail(error.message || fallback, 400);
 }
 

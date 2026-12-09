@@ -1,7 +1,12 @@
+import { invalidatePageCache } from './page-cache';
+
 /** JSON fetch against our own API routes. Throws an Error with the server's message. */
 export async function api<T = unknown>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+  const method = options.method ?? (options.body === undefined ? 'GET' : 'POST');
+  // Any change makes cached pages stale.
+  if (method !== 'GET') invalidatePageCache();
   const res = await fetch(path, {
-    method: options.method ?? (options.body === undefined ? 'GET' : 'POST'),
+    method,
     headers: options.body === undefined ? { Accept: 'application/json' } : { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     credentials: 'same-origin',

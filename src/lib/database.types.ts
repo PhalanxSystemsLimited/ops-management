@@ -21,6 +21,7 @@ type ProfileRow = {
   approved_tasks_count: number;
   first_try_streak: number;
   invited_by: string | null;
+  email_notifications: boolean;
   created_at: string;
 };
 
@@ -60,6 +61,7 @@ export type Database = {
           approved_tasks_count?: number;
           first_try_streak?: number;
           invited_by?: string | null;
+          email_notifications?: boolean;
           created_at?: string;
         };
         Update: {
@@ -73,6 +75,7 @@ export type Database = {
           approved_tasks_count?: number;
           first_try_streak?: number;
           invited_by?: string | null;
+          email_notifications?: boolean;
           created_at?: string;
         };
         Relationships: [
@@ -269,6 +272,64 @@ export type Database = {
           },
         ];
       };
+      task_checklist_items: {
+        Row: {
+          id: string;
+          task_id: string;
+          title: string;
+          is_done: boolean;
+          position: number;
+          created_by: string | null;
+          done_by: string | null;
+          done_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          task_id: string;
+          title: string;
+          is_done?: boolean;
+          position?: number;
+          created_by?: string | null;
+          done_by?: string | null;
+          done_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          task_id?: string;
+          title?: string;
+          is_done?: boolean;
+          position?: number;
+          created_by?: string | null;
+          done_by?: string | null;
+          done_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'task_checklist_items_task_id_fkey';
+            columns: ['task_id'];
+            isOneToOne: false;
+            referencedRelation: 'tasks';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'task_checklist_items_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'task_checklist_items_done_by_fkey';
+            columns: ['done_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       notifications: {
         Row: {
           id: string;
@@ -279,6 +340,7 @@ export type Database = {
           message: string;
           is_read: boolean;
           created_at: string;
+          emailed_at: string | null;
         };
         Insert: {
           id?: string;
@@ -289,6 +351,7 @@ export type Database = {
           message: string;
           is_read?: boolean;
           created_at?: string;
+          emailed_at?: string | null;
         };
         Update: {
           id?: string;
@@ -299,6 +362,7 @@ export type Database = {
           message?: string;
           is_read?: boolean;
           created_at?: string;
+          emailed_at?: string | null;
         };
         Relationships: [
           {
@@ -379,6 +443,10 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      claim_email_notifications: {
+        Args: { p_types: string[]; p_limit?: number };
+        Returns: Database['public']['Tables']['notifications']['Row'][];
+      };
       get_my_role: { Args: Record<PropertyKey, never>; Returns: UserRole };
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean };
       activate_my_profile: { Args: Record<PropertyKey, never>; Returns: ProfileRow };

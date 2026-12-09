@@ -29,7 +29,7 @@ if (subset.join(',') !== sorted.join(',')) console.warn('warning: icon_names in 
  * Where icon names appear:
  *   icon: 'name'  /  icon="name"  /  icon={'name'}           (props, config objects)
  *   <Icon name="name" …>                                      (literal)
- *   <Icon name={cond ? 'a' : 'b'} …>                          (every quoted literal in the expression)
+ *   <Icon name={cond ? 'a' : 'b'} …>                          (the possible results of the expression)
  *   <span class="icon">name</span>                           (Astro markup)
  */
 const ICON_PROP = /\bicon\s*[:=]\s*\{?\s*['"]([a-z][a-z0-9_]*)['"]/g;
@@ -53,7 +53,12 @@ function scanFile(file) {
   };
   for (const m of text.matchAll(ICON_PROP)) add(m[1], m.index);
   for (const m of text.matchAll(ICON_LITERAL)) add(m[1], m.index);
-  for (const m of text.matchAll(ICON_EXPR)) for (const q of m[1].matchAll(QUOTED)) add(q[1], m.index);
+  for (const m of text.matchAll(ICON_EXPR)) {
+    // name={'x'} or the possible results of a ternary / ?? (not values it is compared against)
+    const whole = m[1].trim().match(/^['"]([a-z][a-z0-9_]*)['"]$/);
+    if (whole) add(whole[1], m.index);
+    else for (const q of m[1].matchAll(BRANCH)) add(q[1], m.index);
+  }
   for (const m of text.matchAll(ICON_SPAN)) add(m[1], m.index);
   for (const m of text.matchAll(ICON_VAR)) for (const q of m[1].matchAll(BRANCH)) add(q[1], m.index);
 }

@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { dbFail, fail, isResponse, json, parseBody, requireRole } from '../../../../lib/api';
 import { fetchTask } from '../../../../lib/queries';
 import { attachmentsBelongTo, submitSchema } from '../../../../lib/validation';
+import { queueEmailDelivery } from '../../../../lib/email/notifications';
 
 /** "Mark as Complete": moves the task to in_review with completion notes + proof. */
 export const POST: APIRoute = async ({ params, request, locals }) => {
@@ -20,5 +21,6 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     p_attachments: body.attachments,
   });
   if (error) return dbFail(error);
+  queueEmailDelivery(request);
   return json({ task: await fetchTask(locals.supabase, id) });
 };

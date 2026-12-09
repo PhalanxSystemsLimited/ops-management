@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { getBrowserSupabase } from '../supabase/browser';
 
 export interface RealtimeSpec {
-  table: 'tasks' | 'task_updates' | 'notifications' | 'user_badges' | 'profiles';
+  table: 'tasks' | 'task_updates' | 'notifications' | 'user_badges' | 'profiles' | 'task_checklist_items';
   event?: '*' | 'INSERT' | 'UPDATE' | 'DELETE';
   /** PostgREST-style filter, e.g. `assigned_to=eq.<uuid>` */
   filter?: string;

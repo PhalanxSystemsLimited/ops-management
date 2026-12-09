@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { dbFail, fail, isResponse, json, parseBody, requireRole } from '../../../../lib/api';
 import { fetchTask } from '../../../../lib/queries';
 import { reviewSchema } from '../../../../lib/validation';
+import { queueEmailDelivery } from '../../../../lib/email/notifications';
 
 /** Admin decision on a submitted task: approve, or request changes (optionally reassign / new due date). */
 export const POST: APIRoute = async ({ params, request, locals }) => {
@@ -24,5 +25,6 @@ export const POST: APIRoute = async ({ params, request, locals }) => {
     p_reassign_to: body.reassign_to ?? null,
   });
   if (error) return dbFail(error);
+  queueEmailDelivery(request);
   return json({ task: await fetchTask(locals.supabase, id) });
 };

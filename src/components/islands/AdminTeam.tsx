@@ -81,7 +81,7 @@ export default function AdminTeam(props: Props) {
               >
                 <div className="flex items-start justify-between gap-gutter-sm">
                   <div className="flex min-w-0 items-center gap-gutter-md">
-                    <Avatar name={s.profile.full_name} size="lg" />
+                    <Avatar name={s.profile.full_name} src={s.profile.avatar_url} size="lg" />
                     <div className="min-w-0">
                       <h3 className="truncate font-body text-title-lg text-on-surface">{s.profile.full_name}</h3>
                       <p className="truncate font-body text-body-md text-on-surface-variant">{s.profile.job_title || 'Developer'}</p>
@@ -120,7 +120,7 @@ export default function AdminTeam(props: Props) {
             {admins.filter(match).map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-gutter-md p-gutter-lg">
                 <span className="flex min-w-0 items-center gap-gutter-md">
-                  <Avatar name={a.full_name} tone="neutral" />
+                  <Avatar name={a.full_name} src={a.avatar_url} tone="neutral" />
                   <span className="min-w-0">
                     <span className="block truncate font-body text-title-md text-on-surface">{a.full_name}</span>
                     <span className="block truncate font-mono text-mono-sm text-on-surface-variant">{a.email}</span>

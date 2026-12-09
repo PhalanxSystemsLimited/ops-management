@@ -150,7 +150,7 @@ export default function AcceptInvite({ initialProfile, mode }: { initialProfile:
         {profile && (
           <div className="flex items-center justify-between gap-gutter-md rounded-md border border-outline-variant bg-surface-container-low p-gutter-md">
             <div className="flex min-w-0 items-center gap-gutter-md">
-              <Avatar name={profile.full_name} />
+              <Avatar name={profile.full_name} src={profile.avatar_url} />
               <div className="min-w-0">
                 <p className="truncate font-body text-title-md text-on-surface">{profile.full_name}</p>
                 <p className="truncate font-mono text-mono-sm text-on-surface-variant">{profile.email}</p>

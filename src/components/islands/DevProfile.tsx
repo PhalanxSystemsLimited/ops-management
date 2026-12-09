@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useRealtime } from '../../lib/client/realtime';
+import { useRevalidateIfCached } from '../../lib/client/useRevalidateIfCached';
 import { fmtDate, fmtDateTime } from '../../lib/format';
 import { avgReviewHours, computeDevStats, fetchEarnedBadges, fetchProfile, fetchRevisionHistoryForDev, fetchTasks, sortTasksForWork, toPersonLite } from '../../lib/queries';
 import { getBrowserSupabase } from '../../lib/supabase/browser';
@@ -45,6 +46,8 @@ export default function DevProfile(props: Props) {
     setRevisions(r);
   }, [props.dev.id]);
 
+  useRevalidateIfCached(() => refresh());
+
   useRealtime(
     `dev-profile:${props.dev.id}`,
     [
@@ -65,7 +68,7 @@ export default function DevProfile(props: Props) {
     <>
       <section className="card grid grid-cols-1 gap-gutter-xl p-gutter-lg md:p-gutter-xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div className="flex items-start gap-gutter-lg">
-          <Avatar name={dev.full_name} size="xl" />
+          <Avatar name={dev.full_name} src={dev.avatar_url} size="xl" />
           <div className="min-w-0">
             <h2 className="font-headline text-headline-lg text-on-surface">{dev.full_name}</h2>
             <p className="font-body text-body-lg text-on-surface-variant">{dev.job_title || 'Developer'}</p>
