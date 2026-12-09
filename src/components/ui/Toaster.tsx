@@ -8,7 +8,7 @@ interface Item extends ToastDetail {
 
 const STYLE: Record<ToastDetail['kind'], { cls: string; icon: string }> = {
   success: { cls: 'bg-inverse-surface text-inverse-on-surface', icon: 'check_circle' },
-  error: { cls: 'bg-error text-white', icon: 'error' },
+  error: { cls: 'bg-error text-on-error', icon: 'error' },
   info: { cls: 'bg-inverse-surface text-inverse-on-surface', icon: 'info' },
   badge: { cls: 'bg-primary text-on-primary', icon: 'military_tech' },
 };

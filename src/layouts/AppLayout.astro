@@ -3,8 +3,9 @@ import { PUBLIC_APP_NAME } from 'astro:env/client';
 import NotificationBell from '../components/islands/NotificationBell';
 import Toaster from '../components/ui/Toaster';
 import ConfirmHost from '../components/ui/ConfirmHost';
+import ThemeToggle from '../components/ui/ThemeToggle.astro';
 import { initials, ROLE_LABEL } from '../lib/format';
-import { fetchNotifications } from '../lib/queries';
+import { loadLayoutData } from '../lib/layout-data';
 import type { Profile } from '../lib/types';
 import BaseHead from './BaseHead.astro';
 
@@ -23,17 +24,10 @@ const profile = Astro.locals.profile as Profile;
 const supabase = Astro.locals.supabase;
 const isStaff = profile.role === 'admin' || profile.role === 'super_admin';
 
-// Independent queries run in parallel.
-const [reviewCount, notifications] = await Promise.all([
-  isStaff
-    ? supabase
-        .from('tasks')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'in_review')
-        .then(({ count }) => count ?? 0)
-    : Promise.resolve(0),
-  fetchNotifications(supabase, profile.id, 20).catch(() => []),
-]);
+// Started by the middleware in parallel with the profile lookup (see lib/layout-data.ts).
+const layoutData = await (Astro.locals.layoutData ?? loadLayoutData(supabase, profile.id));
+const reviewCount = isStaff ? layoutData.reviewCount : 0;
+const notifications = layoutData.notifications;
 
 interface NavItem {
   key: NavKey;
@@ -93,7 +87,7 @@ const brandIcon = profile.role === 'super_admin' ? 'admin_panel_settings' : 'dep
                   </span>
                   <span class="flex-1">{item.label}</span>
                   {item.count ? (
-                    <span class="rounded-full bg-error px-gutter-sm py-0.5 font-mono text-mono-sm tabular-nums text-white">{item.count}</span>
+                    <span class="rounded-full bg-error px-gutter-sm py-0.5 font-mono text-mono-sm tabular-nums text-on-error">{item.count}</span>
                   ) : null}
                 </a>
               ))
@@ -145,6 +139,7 @@ const brandIcon = profile.role === 'super_admin' ? 'admin_panel_settings' : 'dep
             <h1 class="truncate font-headline text-title-lg text-on-surface">{heading}</h1>
           </div>
           <div class="flex shrink-0 items-center gap-gutter-sm">
+            <ThemeToggle />
             <NotificationBell client:idle userId={profile.id} role={profile.role} initial={notifications} transition:persist="bell" />
             <form method="post" action="/api/auth/logout" data-astro-reload>
               <button type="submit" class="btn btn-outline btn-sm" aria-label="Sign out">
@@ -179,7 +174,7 @@ const brandIcon = profile.role === 'super_admin' ? 'admin_panel_settings' : 'dep
             </span>
             <span>{item.short}</span>
             {item.count ? (
-              <span class="absolute right-1/2 top-1.5 translate-x-5 rounded-full bg-error px-1.5 font-mono text-[10px] text-white">{item.count}</span>
+              <span class="absolute right-1/2 top-1.5 translate-x-5 rounded-full bg-error px-1.5 font-mono text-[10px] text-on-error">{item.count}</span>
             ) : null}
           </a>
         ))

@@ -1,9 +1,17 @@
 import { defineMiddleware } from 'astro:middleware';
+import { loadLayoutData } from './lib/layout-data';
 import { createSupabaseServerClient } from './lib/supabase/server';
 import { ROLE_HOME, type UserRole } from './lib/types';
 
 /** Reachable without a session. */
 const PUBLIC_PATHS = new Set(['/login', '/auth/accept-invite', '/api/auth/login', '/api/auth/logout', '/api/auth/forgot']);
+/** Sent on every page and API response. */
+const SECURITY_HEADERS: Record<string, string> = {
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+};
 /** Reachable by a signed-in user whose profile is still `invited`. */
 const INVITED_PATHS = new Set(['/auth/accept-invite', '/api/auth/activate', '/api/auth/logout']);
 
@@ -49,6 +57,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   locals.user = user;
 
   if (user) {
+    // Pages need the app-shell data too: start it now so it runs alongside the profile lookup.
+    if (request.method === 'GET' && !isApi && !PUBLIC_PATHS.has(pathname)) {
+      locals.layoutData = loadLayoutData(supabase, user.id);
+    }
     const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
     locals.profile = profile;
   }
@@ -57,6 +69,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const finish = async () => {
     const response = await next();
     for (const [key, value] of Object.entries(responseHeaders)) response.headers.set(key, value);
+    for (const [key, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(key, value);
     if (user) response.headers.set('Cache-Control', 'private, no-store');
     return response;
   };

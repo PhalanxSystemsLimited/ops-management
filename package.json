@@ -8,7 +8,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "seed:super-admin": "node --env-file=.env scripts/seed-super-admin.mjs"
+    "seed:super-admin": "node --env-file=.env scripts/seed-super-admin.mjs",
+    "check:icons": "node scripts/check-icons.mjs"
   },
   "engines": {
     "node": ">=22"

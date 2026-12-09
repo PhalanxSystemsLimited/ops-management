@@ -1,0 +1,15 @@
+---
+/** Light/dark switch. Behaviour lives in the theme script in BaseHead.astro. */
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  class="btn btn-outline btn-sm px-gutter-sm"
+  aria-label="Dark mode"
+  aria-pressed="false"
+  title="Toggle dark mode"
+>
+  <span class="icon dark:hidden" style="font-size:18px" aria-hidden="true">dark_mode</span>
+  <span class="icon hidden dark:inline-block" style="font-size:18px" aria-hidden="true">light_mode</span>
+</button>

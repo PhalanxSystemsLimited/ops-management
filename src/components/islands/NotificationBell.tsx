@@ -83,7 +83,7 @@ export default function NotificationBell({ userId, role, initial }: { userId: st
       >
         <Icon name="notifications" size={20} filled={unread > 0} className={ring ? 'animate-bounce' : ''} />
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 font-mono text-[10px] font-semibold text-white animate-fade-in">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 font-mono text-[10px] font-semibold text-on-error animate-fade-in">
             {unread > 99 ? '99+' : unread}
           </span>
         )}

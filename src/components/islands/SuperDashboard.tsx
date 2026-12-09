@@ -53,17 +53,40 @@ export default function SuperDashboard(props: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
 
-  const refresh = useCallback(async () => {
+  /**
+   * Reload data. With `changed`, only the data sets those tables feed are fetched
+   * (the audit trail always, since every change writes to it); without, everything.
+   */
+  const refresh = useCallback(async (changed?: Set<string>) => {
     const supabase = getBrowserSupabase();
-    const [p, t, e, a, r] = await Promise.all([fetchPeople(supabase), fetchTasks(supabase), fetchEarnedBadges(supabase), fetchAuditLog(supabase), fetchReviewActivity(supabase)]);
-    setPeople(p);
-    setTasks(t);
-    setEarned(e);
-    setAudit(a);
-    setReviews(r);
+    const all = !changed;
+    const reviewChanged = all || changed.has('task_updates:review');
+    await Promise.all([
+      (all || changed.has('profiles')) && fetchPeople(supabase).then(setPeople),
+      (all || changed.has('tasks') || changed.has('profiles')) && fetchTasks(supabase).then(setTasks),
+      (all || changed.has('user_badges') || changed.has('profiles')) && fetchEarnedBadges(supabase).then(setEarned),
+      reviewChanged && fetchReviewActivity(supabase).then(setReviews),
+      fetchAuditLog(supabase).then(setAudit),
+    ]);
   }, []);
 
-  useRealtime('super-oversight', [{ table: 'tasks' }, { table: 'profiles' }, { table: 'user_badges', event: 'INSERT' }, { table: 'task_updates', event: 'INSERT' }], () => void refresh(), 400);
+  useRealtime(
+    'super-oversight',
+    [{ table: 'tasks' }, { table: 'profiles' }, { table: 'user_badges', event: 'INSERT' }, { table: 'task_updates', event: 'INSERT' }],
+    (payloads) => {
+      const changed = new Set<string>();
+      for (const p of payloads) {
+        if (p.table !== 'task_updates') changed.add(p.table);
+        else {
+          // Only review decisions feed the reviewer stats; comments only touch the audit trail.
+          const type = (p.new as { update_type?: string } | null)?.update_type;
+          if (type === 'approval' || type === 'revision_request') changed.add('task_updates:review');
+        }
+      }
+      void refresh(changed);
+    },
+    400,
+  );
 
   const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
   const admins = people.filter((p) => p.role === 'admin');

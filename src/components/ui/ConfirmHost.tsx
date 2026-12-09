@@ -3,7 +3,7 @@ import { CONFIRM_EVENT, setConfirmHostReady, type ConfirmRequest, type ConfirmTo
 import { Icon } from './Icon';
 
 const TONE: Record<ConfirmTone, { icon: string; badge: string; button: string }> = {
-  danger: { icon: 'warning', badge: 'bg-error-container text-error', button: 'bg-error text-white hover:opacity-90' },
+  danger: { icon: 'warning', badge: 'bg-error-container text-error', button: 'bg-error text-on-error hover:opacity-90' },
   warning: { icon: 'report', badge: 'bg-warning-container text-on-warning-container', button: 'btn-primary' },
   primary: { icon: 'help', badge: 'bg-primary-container text-on-primary-container', button: 'btn-primary' },
 };

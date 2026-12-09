@@ -63,7 +63,7 @@ export function BadgeGrid({ badges, earned, approvedCount, streak, showLocked = 
             key={badge.id}
             className={`flex h-full items-center gap-gutter-md rounded-md border p-gutter-lg transition-colors duration-500 ${
               award ? 'border-outline-variant bg-surface-container-lowest' : 'border-dashed border-outline-variant bg-surface-container-low'
-            } ${isFresh ? 'ring-2 ring-primary ring-offset-2' : ''}`}
+            } ${isFresh ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface-container-lowest' : ''}`}
           >
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${

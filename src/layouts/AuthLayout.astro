@@ -1,5 +1,6 @@
 ---
 import { PUBLIC_APP_NAME } from 'astro:env/client';
+import ThemeToggle from '../components/ui/ThemeToggle.astro';
 import BaseHead from './BaseHead.astro';
 
 interface Props {
@@ -23,6 +24,7 @@ const { title, chip = { icon: 'lock', label: 'Invite-Only Workspace' } } = Astro
           </div>
           <span class="font-headline text-title-lg text-on-surface">{PUBLIC_APP_NAME}</span>
         </div>
+        <div class="flex items-center gap-gutter-sm">
         <span
           role="status"
           class="inline-flex items-center gap-gutter-xs rounded-full border border-outline-variant bg-surface-container-low px-gutter-md py-gutter-xs font-body text-label-sm text-on-surface-variant"
@@ -30,6 +32,8 @@ const { title, chip = { icon: 'lock', label: 'Invite-Only Workspace' } } = Astro
           <span class="icon text-primary" style="font-size:14px" aria-hidden="true">{chip.icon}</span>
           <span class="hidden sm:inline">{chip.label}</span>
         </span>
+        <ThemeToggle />
+        </div>
       </header>
 
       <main class="mx-auto my-gutter-xl w-full max-w-md animate-page-enter" transition:animate="fade">
