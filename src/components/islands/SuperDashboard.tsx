@@ -4,7 +4,7 @@ import { confirmDialog } from '../../lib/client/confirm';
 import { useRealtime } from '../../lib/client/realtime';
 import { useRevalidateIfCached } from '../../lib/client/useRevalidateIfCached';
 import { toast } from '../../lib/client/toast';
-import { fmtDateTime, pct, ROLE_LABEL, STATUS_META } from '../../lib/format';
+import { fmtDateTime, isOverdue, pct, relativeTime, ROLE_LABEL, STATUS_META } from '../../lib/format';
 import { avgReviewHours, computeDevStats, fetchAuditLog, fetchEarnedBadges, fetchPeople, fetchReviewActivity, fetchTasks, type ReviewActivity } from '../../lib/queries';
 import { getBrowserSupabase } from '../../lib/supabase/browser';
 import type { AuditRow, EarnedBadge, Profile, Task, TaskStatus, UserRole } from '../../lib/types';
@@ -227,18 +227,55 @@ export default function SuperDashboard(props: Props) {
             Open all tasks →
           </a>
         </div>
-        <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-container" role="img" aria-label="Task status distribution">
-          {statusCounts.map(({ s, n }) =>
-            n ? <span key={s} className={`${STATUS_META[s].dot} h-full transition-[width] duration-700 ease-progress`} style={{ width: `${(n / tasks.length) * 100}%` }} title={`${STATUS_META[s].label}: ${n}`} /> : null,
-          )}
-        </div>
-        <ul className="flex flex-wrap gap-x-gutter-lg gap-y-gutter-xs">
-          {statusCounts.map(({ s, n }) => (
-            <li key={s} className="flex items-center gap-gutter-xs font-body text-label-md text-on-surface-variant">
-              <span className={`h-2 w-2 rounded-full ${STATUS_META[s].dot}`} />
-              {STATUS_META[s].label} <span className="font-mono tabular-nums text-on-surface">{n}</span>
-            </li>
-          ))}
+        <p className="-mt-gutter-sm font-body text-body-md text-on-surface-variant">Every task by status. Open a card to see its tasks.</p>
+        <ul className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 xl:grid-cols-3">
+          {statusCounts.map(({ s, n }) => {
+            const inStatus = tasks.filter((t) => t.status === s);
+            const urgent = inStatus.filter((t) => t.priority === 'high' || t.priority === 'urgent').length;
+            const latest = inStatus.reduce<string | null>((m, t) => (!m || t.updated_at > m ? t.updated_at : m), null);
+            const attention = n > 0 && (s === 'blocked' || s === 'in_review');
+            const rows: { label: string; value: string | number; tone?: string }[] = [
+              { label: 'Share of all tasks', value: `${pct(n, tasks.length)}%` },
+              { label: 'High / urgent', value: urgent },
+              s === 'approved'
+                ? { label: 'Approved first try', value: inStatus.filter((t) => t.revision_count === 0).length }
+                : (() => {
+                    const late = inStatus.filter((t) => isOverdue(t.due_date, t.status)).length;
+                    return { label: 'Overdue', value: late, tone: late ? 'text-error' : undefined };
+                  })(),
+              { label: 'Latest change', value: latest ? relativeTime(latest) : '—' },
+            ];
+            return (
+              <li key={s}>
+                <a
+                  href={`/admin/tasks?status=${s}&view=list`}
+                  className={`flex h-full flex-col gap-gutter-sm rounded-lg border bg-surface-container-lowest p-gutter-lg transition-all hover:-translate-y-0.5 hover:shadow-md ${
+                    attention ? 'border-on-surface' : 'border-outline-variant hover:border-primary'
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-gutter-sm">
+                    <span className="flex items-center gap-gutter-xs font-body text-label-sm font-semibold uppercase tracking-wide text-on-surface-variant">
+                      <span className={`h-2 w-2 rounded-full ${STATUS_META[s].dot}`} />
+                      {STATUS_META[s].label}
+                    </span>
+                    <Icon name="chevron_right" size={18} className="text-on-surface-variant" />
+                  </span>
+                  <span className="flex items-baseline gap-gutter-sm">
+                    <span className="font-headline text-headline-lg tabular-nums text-on-surface">{n}</span>
+                    <span className="font-body text-label-md text-on-surface-variant">task{n === 1 ? '' : 's'}</span>
+                  </span>
+                  <dl className="flex flex-col gap-0.5">
+                    {rows.map((r) => (
+                      <div key={r.label} className="flex items-center justify-between gap-gutter-sm font-body text-label-md">
+                        <dt className="text-on-surface-variant">{r.label}</dt>
+                        <dd className={`tabular-nums ${r.tone ?? 'text-on-surface'}`}>{r.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </a>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
