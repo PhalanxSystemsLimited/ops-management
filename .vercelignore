@@ -1,5 +1,4 @@
-refrence designs
-scripts
-supabase
-*.md
-!README.md
+# Leading "/" = only the top-level folder (not e.g. src/lib/supabase)
+/refrence designs
+/scripts
+/supabase
