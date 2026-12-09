@@ -5,8 +5,12 @@ import { createSupabaseAdminClient } from '../../../lib/supabase/admin';
 import { inviteSchema } from '../../../lib/validation';
 
 /**
- * Invite a developer or admin by email. Public sign-up is disabled, so this is
- * the only way new accounts are created (besides the super-admin seed script).
+ * Invite a teammate by email. Public sign-up is disabled, so this is the only way
+ * new accounts are created (besides the super-admin seed script).
+ *
+ * If Supabase cannot deliver the email (e.g. SMTP misconfigured), the invite is
+ * still created and a one-time invite link is returned so the admin can share it
+ * directly. The link opens /auth/accept-invite, where the user sets a password.
  */
 export const POST: APIRoute = async ({ request, locals }) => {
   const caller = requireRole(locals, ['admin', 'super_admin']);
@@ -20,6 +24,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   const email = body.email.toLowerCase();
   const admin = createSupabaseAdminClient();
+  const base = siteUrl(request);
+  const metadata = { full_name: body.full_name, job_title: body.job_title };
 
   const { data: existing, error: lookupError } = await admin
     .from('profiles')
@@ -27,27 +33,44 @@ export const POST: APIRoute = async ({ request, locals }) => {
     .ilike('email', email)
     .maybeSingle();
   if (lookupError) return fail(lookupError.message, 500);
-
   if (existing && existing.status !== 'invited') {
     return fail('An account with this email already exists.', 409);
   }
 
-  const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
-    data: { full_name: body.full_name, job_title: body.job_title },
-    redirectTo: `${siteUrl(request)}/auth/accept-invite`,
-  });
+  let userId: string | null = null;
+  let inviteLink: string | null = null;
+  let emailError: string | null = null;
 
-  if (inviteError || !invited.user) {
-    const resent = existing && /already|registered|exists/i.test(inviteError?.message ?? '');
-    return fail(
-      resent
-        ? 'This person was already invited and the invite could not be re-sent yet. Try again in a minute.'
-        : (inviteError?.message ?? 'Invite failed'),
-      resent ? 429 : 400,
-    );
+  if (!existing) {
+    const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
+      data: metadata,
+      redirectTo: `${base}/auth/accept-invite`,
+    });
+    if (!error && data.user) {
+      userId = data.user.id;
+    } else {
+      emailError = error?.message ?? 'Unknown email error';
+    }
+  } else {
+    // Re-inviting someone who never activated: always hand back a fresh link.
+    emailError = 'Re-invite';
   }
 
-  const userId = invited.user.id;
+  if (!userId) {
+    // Email failed (or re-invite): create the invite without sending an email.
+    const { data, error } = await admin.auth.admin.generateLink({
+      type: existing ? 'magiclink' : 'invite',
+      email,
+      options: { data: metadata, redirectTo: `${base}/auth/accept-invite` },
+    });
+    if (error || !data.user) {
+      return fail(`Could not create the invite: ${error?.message ?? emailError ?? 'unknown error'}`, 400);
+    }
+    userId = data.user.id;
+    const { hashed_token, verification_type } = data.properties;
+    inviteLink = `${base}/auth/accept-invite?token_hash=${encodeURIComponent(hashed_token)}&type=${verification_type}`;
+  }
+
   const { data: profile, error: upsertError } = await admin
     .from('profiles')
     .upsert(
@@ -70,8 +93,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
     actor_id: caller.id,
     event: existing ? 'EVENT_USER_REINVITE' : 'EVENT_USER_INVITE',
     target_user_id: userId,
-    details: { email, role: body.role },
+    details: { email, role: body.role, delivery: inviteLink ? 'link' : 'email' },
   });
 
-  return json({ profile }, existing ? 200 : 201);
+  return json(
+    {
+      profile,
+      emailSent: !inviteLink,
+      inviteLink,
+      emailError: inviteLink && !existing ? emailError : null,
+    },
+    existing ? 200 : 201,
+  );
 };

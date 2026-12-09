@@ -25,9 +25,13 @@ export function InviteModal({
   const [role, setRole] = useState<'dev' | 'admin' | 'super_admin'>('dev');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [link, setLink] = useState<{ url: string; email: string; reason: string | null } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (open) {
+      setLink(null);
+      setCopied(false);
       setFullName('');
       setEmail('');
       setJobTitle('');
@@ -41,18 +45,68 @@ export function InviteModal({
     setBusy(true);
     setError(null);
     try {
-      const { profile } = await api<{ profile: Profile }>('/api/admin/invite', {
+      const res = await api<{ profile: Profile; emailSent: boolean; inviteLink: string | null; emailError: string | null }>('/api/admin/invite', {
         body: { full_name: fullName, email, job_title: jobTitle, role },
       });
-      toast(`Invite sent to ${profile.email}`);
-      onInvited?.(profile);
-      onClose();
+      onInvited?.(res.profile);
+      if (res.inviteLink) {
+        setLink({ url: res.inviteLink, email: res.profile.email, reason: res.emailError });
+        toast(`Invite created for ${res.profile.email} — share the link`, 'info');
+      } else {
+        toast(`Invite sent to ${res.profile.email}`);
+        onClose();
+      }
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
   };
+
+  const copy = async () => {
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link.url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast('Copy failed — select the link and copy it manually', 'error');
+    }
+  };
+
+  if (link) {
+    return (
+      <Modal open={open} onClose={onClose} title="Share Invite Link" subtitle={link.email}>
+        <div className="flex flex-col gap-gutter-lg p-gutter-lg md:p-gutter-xl">
+          {link.reason ? (
+            <p className="flex items-start gap-gutter-sm rounded-sm bg-warning-container px-gutter-md py-gutter-sm font-body text-label-md text-on-warning-container">
+              <Icon name="mail_lock" size={18} />
+              <span>
+                The invite email couldn't be sent, but the account is ready. Send this link to them privately.
+                <span className="mt-1 block font-mono text-mono-sm opacity-80">Email error: {link.reason}</span>
+              </span>
+            </p>
+          ) : (
+            <p className="font-body text-body-md text-on-surface-variant">This person was already invited. Here is a fresh invite link to send them privately.</p>
+          )}
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="field-label">One-time invite link</span>
+            <textarea readOnly rows={3} value={link.url} onFocus={(e) => e.currentTarget.select()} className="field break-all font-mono text-mono-sm" />
+            <span className="font-body text-label-sm text-on-surface-variant">Works once and expires (24 hours by default). Anyone with the link can activate this account.</span>
+          </div>
+          <ModalFooter>
+            <button type="button" onClick={onClose} className="btn btn-outline">
+              Done
+            </button>
+            <button type="button" onClick={() => void copy()} className="btn btn-primary">
+              <Icon name={copied ? 'check' : 'content_copy'} />
+              {copied ? 'Copied' : 'Copy Link'}
+            </button>
+          </ModalFooter>
+        </div>
+      </Modal>
+    );
+  }
 
   return (
     <Modal open={open} onClose={onClose} title="Invite Teammate" subtitle="They'll receive an email to set their password">
