@@ -50,6 +50,7 @@ create table if not exists public.profiles (
   approved_tasks_count  integer not null default 0 check (approved_tasks_count >= 0),
   first_try_streak      integer not null default 0 check (first_try_streak >= 0),
   invited_by            uuid,
+  invited_at            timestamptz not null default now(),
   created_at            timestamptz not null default now(),
   constraint profiles_id_fkey foreign key (id) references auth.users (id) on delete cascade,
   constraint profiles_invited_by_fkey foreign key (invited_by) references public.profiles (id) on delete set null
@@ -324,7 +325,8 @@ begin
      or new.email is distinct from old.email
      or new.approved_tasks_count is distinct from old.approved_tasks_count
      or new.first_try_streak is distinct from old.first_try_streak
-     or new.invited_by is distinct from old.invited_by then
+     or new.invited_by is distinct from old.invited_by
+     or new.invited_at is distinct from old.invited_at then
     raise exception 'Not allowed to modify protected profile fields';
   end if;
   return new;

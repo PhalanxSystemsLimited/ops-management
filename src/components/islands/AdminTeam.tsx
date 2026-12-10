@@ -4,6 +4,7 @@ import { computeDevStats } from '../../lib/queries';
 import type { EarnedBadge, Profile, Task, UserRole } from '../../lib/types';
 import { DevStatCard } from '../features/DevStatCard';
 import { InviteModal } from '../features/LazyModals';
+import { ReinviteButton } from '../features/ReinviteButton';
 import { useTeamData } from '../features/useTeamData';
 import { Avatar } from '../ui/Avatar';
 import { EmptyState } from '../ui/EmptyState';
@@ -20,6 +21,17 @@ function StatusChip({ status }: { status: Profile['status'] }) {
   if (status === 'active') return null;
   const cls = status === 'invited' ? 'bg-warning-container text-on-warning-container' : 'bg-surface-container-high text-on-surface-variant';
   return <span className={`rounded-full px-gutter-sm py-0.5 font-body text-label-sm ${cls}`}>{status === 'invited' ? 'Invite pending' : 'Deactivated'}</span>;
+}
+
+/** Status chip with an "Invite again" button under it once an invite has been pending long enough. */
+function StatusBlock({ person, onReinvited }: { person: Profile; onReinvited: () => void }) {
+  if (person.status === 'active') return null;
+  return (
+    <span className="flex flex-col items-end gap-gutter-xs">
+      <StatusChip status={person.status} />
+      <ReinviteButton person={person} onDone={onReinvited} />
+    </span>
+  );
 }
 
 export default function AdminTeam(props: Props) {
@@ -74,7 +86,13 @@ export default function AdminTeam(props: Props) {
           {devStats
             .filter((s) => match(s.profile))
             .map((s) => (
-              <DevStatCard key={s.profile.id} stats={s} href={`/admin/team/${s.profile.id}`} aside={<StatusChip status={s.profile.status} />} dimmed={s.profile.status === 'deactivated'} />
+              <DevStatCard
+                key={s.profile.id}
+                stats={s}
+                href={`/admin/team/${s.profile.id}`}
+                aside={<StatusBlock person={s.profile} onReinvited={() => void team.refresh()} />}
+                dimmed={s.profile.status === 'deactivated'}
+              />
             ))}
         </section>
       )}
@@ -93,7 +111,7 @@ export default function AdminTeam(props: Props) {
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-gutter-sm">
-                  <StatusChip status={a.status} />
+                  <StatusBlock person={a} onReinvited={() => void team.refresh()} />
                   <span
                     className={`rounded-full px-gutter-sm py-0.5 font-body text-label-sm ${a.role === 'super_admin' ? 'bg-inverse-surface text-inverse-on-surface' : 'bg-surface-container-high text-on-surface-variant'}`}
                   >

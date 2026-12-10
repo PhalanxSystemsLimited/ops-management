@@ -7,6 +7,7 @@ import { getBrowserSupabase } from '../../lib/supabase/browser';
 import type { Badge, EarnedBadge, PersonLite, Profile, Task, TaskUpdate } from '../../lib/types';
 import { BadgeGrid } from '../features/Badges';
 import { CreateTaskModal } from '../features/LazyModals';
+import { ReinviteButton } from '../features/ReinviteButton';
 import { SYSTEM_AUTHOR } from '../features/TaskThread';
 import { Avatar } from '../ui/Avatar';
 import { EmptyState } from '../ui/EmptyState';
@@ -79,6 +80,7 @@ export default function DevProfile(props: Props) {
               <button type="button" onClick={() => setCreating(true)} disabled={dev.status === 'deactivated'} className="btn btn-primary btn-sm">
                 <Icon name="add_task" size={16} /> Assign Task
               </button>
+              <ReinviteButton person={dev} onDone={() => void refresh()} />
             </div>
           </div>
         </div>

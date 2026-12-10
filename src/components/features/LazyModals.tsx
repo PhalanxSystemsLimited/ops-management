@@ -38,3 +38,4 @@ export const ReviewModal = lazyModal(() => taskModals().then((m) => m.ReviewModa
 export const SubmitWorkModal = lazyModal(() => taskModals().then((m) => m.SubmitWorkModal), (p) => p.task !== null);
 export const BlockerModal = lazyModal(() => taskModals().then((m) => m.BlockerModal), (p) => p.task !== null);
 export const InviteModal = lazyModal(() => import('./InviteModal').then((m) => m.InviteModal), (p) => p.open);
+export const InviteLinkModal = lazyModal(() => import('./InviteModal').then((m) => m.InviteLinkModal), (p) => p.open);

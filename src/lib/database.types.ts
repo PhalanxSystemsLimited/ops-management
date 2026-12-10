@@ -21,6 +21,7 @@ type ProfileRow = {
   approved_tasks_count: number;
   first_try_streak: number;
   invited_by: string | null;
+  invited_at: string;
   email_notifications: boolean;
   created_at: string;
 };
@@ -61,6 +62,7 @@ export type Database = {
           approved_tasks_count?: number;
           first_try_streak?: number;
           invited_by?: string | null;
+          invited_at?: string;
           email_notifications?: boolean;
           created_at?: string;
         };
@@ -75,6 +77,7 @@ export type Database = {
           approved_tasks_count?: number;
           first_try_streak?: number;
           invited_by?: string | null;
+          invited_at?: string;
           email_notifications?: boolean;
           created_at?: string;
         };
